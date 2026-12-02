@@ -11,7 +11,7 @@ This guide connects one Telegram bot to nanobot. Messages sent to that bot use y
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - A Telegram account.
 - A bot token: open Telegram, find `@BotFather`, send `/newbot`, follow its name/username prompts, and copy the returned token. Keep the token private.

@@ -11,7 +11,7 @@ This guide turns nanobot into an email AI agent that polls IMAP for accepted mes
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - A mailbox for the bot.
 - IMAP and SMTP access. For Gmail, use an app password rather than your account password.

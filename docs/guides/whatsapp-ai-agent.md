@@ -14,7 +14,7 @@ This guide connects nanobot to WhatsApp through the `whatsapp` channel. The chan
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - A WhatsApp account that can link a new device.
 - A machine that can keep `nanobot gateway` running.

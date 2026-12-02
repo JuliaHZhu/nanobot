@@ -11,7 +11,7 @@ This guide connects nanobot to WeChat through the `weixin` channel. The channel 
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - A WeChat account that can complete QR-code login.
 

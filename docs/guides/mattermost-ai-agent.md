@@ -11,7 +11,7 @@ This guide connects nanobot to Mattermost through the built-in Mattermost channe
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - A Mattermost server URL.
 - A bot token or personal access token for the bot account.

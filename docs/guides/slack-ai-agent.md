@@ -11,7 +11,7 @@ This guide connects nanobot to Slack through Socket Mode. No public webhook URL 
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - Permission to create a Slack app in a workspace.
 

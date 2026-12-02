@@ -11,7 +11,7 @@ This guide connects nanobot to QQ through the official `qq` channel. The officia
 
 ## Prerequisites
 
-- A normal reply in your existing nanobot WebUI or CLI. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
+- A normal reply in your existing terminal. If you have not reached that point, complete [Quick Start](../quick-start.md) first.
 
 - Access to the QQ Open Platform.
 - A QQ account added to the bot sandbox for testing.

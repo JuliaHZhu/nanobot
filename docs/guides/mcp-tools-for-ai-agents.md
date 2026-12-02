@@ -14,7 +14,7 @@ Use MCP when a tool already exists as an MCP server, when another application pu
 
 ## Before you start
 
-Complete [Quick Start](../quick-start.md) if nanobot is not installed or cannot reply yet. If you already have a working WebUI or CLI session, continue here using that instance; no reinstall or second gateway is needed.
+Complete [Quick Start](../quick-start.md) if nanobot is not installed or cannot reply yet. If you already have a working terminal session, continue here using that instance; no reinstall or second gateway is needed.
 
 Install the MCP server's own runtime separately. For example, many local MCP servers use `npx` or `uvx`.
 

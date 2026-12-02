@@ -14,7 +14,7 @@ Use fallback when you want better reliability across rate limits, provider outag
 
 ## Before you start
 
-Complete [Quick Start](../quick-start.md) if nanobot is not installed or cannot reply yet. If you already have a working WebUI or CLI session, continue here using that instance; no reinstall or second gateway is needed.
+Complete [Quick Start](../quick-start.md) if nanobot is not installed or cannot reply yet. If you already have a working terminal session, continue here using that instance; no reinstall or second gateway is needed.
 
 Verify each provider works before adding it as a fallback.
 
