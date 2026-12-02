@@ -110,5 +110,3 @@ If packages were already partially changed, use [Standalone recovery](#standalon
 - **Shared sessions removed:** `agents.defaults.unifiedSession` is no longer supported and is ignored.
 
 </details>
-
-For contributor details on the update protocol, see [Update protocol](./update-protocol.md).

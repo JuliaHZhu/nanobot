@@ -252,7 +252,7 @@ For authenticated WebUI `attach` requests, `attached.live_turn_ids` lists all na
 
 A timeout ends the client's pending request, allowing a new user-initiated request with a different ID. A late response cannot complete that newer request. Late temporary-chat creations are discarded rather than selected.
 
-Support and testing cover same-version WebUI/gateway combinations. Cross-version combinations may work, but a passing protocol check does not guarantee all features work; align versions first when troubleshooting. See [Versions and updating the right machine](guides/remote-instances.md#versions-and-updating-the-right-machine).
+Support and testing cover clients and gateways of the same version. Cross-version combinations may work, but a passing protocol check does not guarantee all features work; align versions first when troubleshooting.
 
 ### Binary attachments (WebUI and TUI)
 
