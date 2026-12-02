@@ -1,6 +1,9 @@
 [project]
 name = "nanobot-ai"
-version = "0.4.2"
+# Local version segment: this build is not a PyPI release of nanobot-ai. The
+# suffix keeps `pip install -U nanobot-ai` from silently replacing the fork with
+# upstream, and makes the origin visible in `pip list`.
+version = "0.4.2+cockpit.1"
 description = "A lightweight personal AI assistant framework"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.11"
