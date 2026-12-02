@@ -57,24 +57,25 @@ Whatever provider you choose, make sure the **provider, key, and model ID all be
 
 ## 3. Install nanobot
 
-Copy the command for your system, paste it into the terminal, and press Enter:
-
-**macOS / Linux**
+This fork is installed from its Git repository, not from the upstream one-line installer. You need `git` and [`uv`](https://docs.astral.sh/uv/). If `uv` is missing, install it first:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.sh | sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-**Windows PowerShell**
+Then clone the repository and install it into a local virtual environment:
 
-```powershell
-irm https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.ps1 | iex
+```bash
+git clone https://github.com/JuliaHZhu/nanobot.git
+cd nanobot
+uv venv && uv pip install -e ".[dev]"
+source .venv/bin/activate
 ```
 
-The installer sets up nanobot in its own dedicated folder. This first setup can take a few minutes.
+The last line makes the `nanobot` command available in this terminal; run it again in any new terminal, or call `.venv/bin/nanobot` directly. Installation takes a few minutes the first time.
 
 > [!TIP]
-> If your terminal says `nanobot` is not found later, reuse the full command printed at the end of the installer output. If your network or company blocks downloaded install scripts, see [Other Install Methods](./quick-start.md#other-install-methods).
+> `scripts/install.sh` inside the clone installs and starts the same fork, for people who prefer the scripted route. Neither route supports Windows PowerShell one-liners; on Windows use `uv` and the same three commands in the clone.
 
 ## 4. Configure Your Model
 
