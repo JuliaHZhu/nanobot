@@ -13,7 +13,7 @@ section, do not let a regex guess.
 ## When to use
 
 - A PDF is in the library but `nanobot citation rank` shows it with `cited_by 0` and no out-edges.
-- `nanobot citation stale` lists a key whose `references` were never recorded.
+- A freshly ingested source still has no out-edges: `citation rank` shows it with `hub 0`.
 - You are about to run `citation fronts` / `citation structure` and the graph is empty.
 
 Not for: fetching metadata from the network (`citation refresh` does that), or resolving
@@ -87,9 +87,9 @@ One JSON object per line, written to a scratch file, then ingested:
    nanobot citation ingest refs.jsonl          # add --workspace <ws> if not the default
    ```
 
-5. **Confirm the edges landed.** `nanobot citation rank --limit 50` must now show the
-   citing source (it has out-edges, so it has a hub score), and `citation stale` should
-   no longer list it. If the graph is unchanged, the ingest went to a different workspace.
+5. **Confirm the edges landed.** `nanobot citation rank --limit 50` must show the citing
+   key with `hub > 0`, and each cited key with `cited by` at least 1. If the graph looks
+   unchanged, the ingest went to a different workspace (`--workspace`).
 
 6. **Report**: total entries read, lines written, entries resolved to a key, entries you
    could not identify (list their printed titles), plus any entry whose author/year was
@@ -110,6 +110,6 @@ One JSON object per line, written to a scratch file, then ingested:
 - [ ] Hand-count of entries equals JSONL line count (spot-check one page boundary).
 - [ ] Every `key` and every `references[]` entry starts with `doi:` or `work:`; no blanks.
 - [ ] `ingest` printed `Ingested N source(s)` with N equal to the line count, and no `Skipped` line.
-- [ ] `citation rank --limit 50` shows the new source; `citation stale` no longer lists it.
+- [ ] `citation rank --limit 50` shows the new source with `hub > 0`, and each cited key with `cited by >= 1`.
 - [ ] Three random entries re-read against the PDF page match title/year/DOI exactly.
 - [ ] Unresolved list is in the report, or explicitly reported as empty.
