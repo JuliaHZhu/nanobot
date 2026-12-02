@@ -44,7 +44,7 @@ You do not need to call the tool manually—just ask nanobot in plain language:
 - *"Switch this conversation to my `deep` preset."* (when `allowSet` is enabled)
 - *"Give yourself up to 80 iterations for this refactoring task."* (when `allowSet` is enabled)
 
-Note that `context_window_tokens` reports the configured window capacity, not live token usage. To see live context usage and per-round stats, use the [WebUI context indicator](./webui.md#activity-and-context-usage).
+Note that `context_window_tokens` reports the configured window capacity, not live token usage.
 
 ## Safety Boundaries
 
