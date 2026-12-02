@@ -33,6 +33,13 @@ Growth is bounded by construction, not by convention:
 
 A skill compiles a day's reflection into an immutable pack at `<workspace>/rules/packs/YYYY-MM-DD.md`; bullet lines are rules, everything else is ignored. The kernel never authors a pack, it only decides which rules occupy the fixed slots: a rule that reappears in three distinct packs is promoted to the long-term slots, and the remaining slots come from the newest pack. Rules that stop surviving fall out of the mount, but the pack itself stays on disk, so nothing is lost by eviction.
 
+## Branches and strategies
+
+Two local-only subsystems sit beside the ledger. Both are driven from the command line rather than by tools, because they are deterministic and cost nothing per turn:
+
+- `nanobot branch fork|list|compare|delete` copies the ledger up to an event and keeps the copy independent. A branch is a variation, not a draft: nothing merges back, and `compare` puts each branch's reading of the same target side by side.
+- `nanobot strategy record|list|avoid|show` appends attempts to an effectiveness log. Ranking uses the Wilson lower bound, so two lucky wins cannot outrank ninety honest ones, and the verdict (`pick` / `neutral` / `avoid`) is mechanical. The `avoid` list is the accumulated forbidden zone.
+
 ## Where Dream went
 
 Dream rewrote resident memory in place, which let a summary outlive the quotes behind it. It is disabled by default; claims now go to the evidence ledger, where confidence is recomputed from marks instead of being edited into a document. See [`memory.md`](./memory.md).
