@@ -128,6 +128,104 @@ def couples(graph: dict[str, set[str]], *, minimum: int = CO_CITATION_MIN) -> li
     ]
 
 
+def _undirected(graph: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Mirror the citation graph: community structure is not a directed notion."""
+    mirrored: dict[str, set[str]] = {node: set() for node in graph}
+    for node in graph:
+        for target in graph[node]:
+            mirrored.setdefault(target, set())
+            mirrored[target].add(node)
+            mirrored[node].add(target)
+    return mirrored
+
+
+def communities(graph: dict[str, set[str]], *, rounds: int = 20) -> dict[str, str]:
+    """Deterministic label propagation.
+
+    Each round is synchronous (labels read from the previous round) and ties break
+    on the smallest label, so the result never depends on dictionary order.
+    """
+    mirror = _undirected(graph)
+    labels = {node: node for node in sorted(mirror)}
+    for _ in range(rounds):
+        updated = dict(labels)
+        changed = False
+        for node in sorted(mirror):
+            neighbours = mirror[node]
+            if not neighbours:
+                continue
+            tallies: Counter[str] = Counter(labels[neighbour] for neighbour in neighbours)
+            best = min(tallies.items(), key=lambda item: (-item[1], item[0]))[0]
+            if best != labels[node]:
+                updated[node] = best
+                changed = True
+        labels = updated
+        if not changed:
+            break
+    return labels
+
+
+def modularity(graph: dict[str, set[str]], labels: dict[str, str]) -> float:
+    """Newman modularity of a partition, on the undirected projection."""
+    mirror = _undirected(graph)
+    total_edges = sum(len(neighbours) for neighbours in mirror.values()) / 2
+    if total_edges == 0:
+        return 0.0
+    internal: Counter[str] = Counter()
+    degree_sum: Counter[str] = Counter()
+    for node, neighbours in mirror.items():
+        community = labels.get(node, node)
+        degree_sum[community] += len(neighbours)
+        internal[community] += sum(
+            1 for neighbour in neighbours if labels.get(neighbour, neighbour) == community
+        )
+    score = 0.0
+    for community, degree in degree_sum.items():
+        # internal counts both directions; halve it to compare with total_edges.
+        score += (internal[community] / 2) / total_edges - (degree / (2 * total_edges)) ** 2
+    return score
+
+
+STRUCTURED_AT = 0.50
+EMERGING_AT = 0.30
+
+
+def structure(graph: dict[str, set[str]], *, rounds: int = 20) -> dict[str, object]:
+    """Name how far the field is from having clear schools.
+
+    Boundary cases are real. A field where everything cites everything else has no
+    schools yet, and calling that "chaotic" is more honest than forcing a
+    partition; the thresholds only name the state, they do not create one.
+    """
+    nodes = _nodes(graph)
+    if not nodes:
+        return {
+            "nodes": 0,
+            "edges": 0,
+            "communities": 0,
+            "largest_share": 0.0,
+            "modularity": 0.0,
+            "state": "empty",
+        }
+    labels = communities(graph, rounds=rounds)
+    sizes = Counter(labels.values())
+    score = modularity(graph, labels)
+    if score >= STRUCTURED_AT:
+        state = "structured"
+    elif score >= EMERGING_AT:
+        state = "emerging"
+    else:
+        state = "chaotic"
+    return {
+        "nodes": len(nodes),
+        "edges": sum(len(graph[node]) for node in nodes),
+        "communities": len(sizes),
+        "largest_share": round(max(sizes.values()) / len(nodes), 3),
+        "modularity": round(score, 3),
+        "state": state,
+    }
+
+
 def ranks(graph: dict[str, set[str]], *, limit: int = 20) -> list[dict[str, object]]:
     """One table combining authority, hubness and in-degree for a quick read."""
     authority_rank = pagerank(graph)

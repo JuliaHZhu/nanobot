@@ -1,4 +1,4 @@
-"""Tests for the local citation graph and its metrics."""
+﻿"""Tests for the local citation graph and its metrics."""
 
 from __future__ import annotations
 
@@ -10,12 +10,14 @@ import pytest
 from nanobot.citation import (
     CitationStore,
     co_citation,
+    communities,
     couples,
     hits,
     ingest_records,
     pagerank,
     ranks,
     refresh,
+    structure,
 )
 
 
@@ -155,3 +157,46 @@ def test_ingest_records_loads_an_export(store: CitationStore) -> None:
 
     assert count == 2
     assert store.graph()["k1"] == {"k2"}
+
+
+def _two_cliques() -> dict[str, set[str]]:
+    graph: dict[str, set[str]] = {}
+    for group in ("a", "b"):
+        for index in range(5):
+            graph[f"{group}{index}"] = {f"{group}{other}" for other in range(5) if other != index}
+    return graph
+
+
+def test_two_cliques_read_as_structured() -> None:
+    readout = structure(_two_cliques())
+
+    assert readout["communities"] == 2
+    assert readout["state"] == "structured"
+    assert readout["modularity"] >= 0.5
+
+
+def test_a_chain_reads_as_chaotic() -> None:
+    chain = {f"n{index}": ({f"n{index + 1}"} if index < 9 else set()) for index in range(10)}
+
+    readout = structure(chain)
+
+    assert readout["state"] == "chaotic"
+    assert readout["modularity"] < 0.3
+
+
+def test_empty_graph_is_named_empty() -> None:
+    assert structure({})["state"] == "empty"
+
+
+def test_structure_is_deterministic() -> None:
+    graph = _two_cliques()
+    assert communities(graph) == communities(graph)
+    assert structure(graph) == structure(graph)
+
+
+def test_single_node_has_no_schools() -> None:
+    readout = structure({"only": set()})
+
+    assert readout["nodes"] == 1
+    assert readout["communities"] == 1
+    assert readout["state"] == "chaotic"

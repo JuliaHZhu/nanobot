@@ -144,16 +144,23 @@ def create_citation_app(*, console: Console) -> typer.Typer:
             console.print(f"[red]Error:[/red] no such file: {source}")
             raise typer.Exit(1)
         records = []
-        for line in source.read_text(encoding="utf-8").splitlines():
+        skipped = 0
+        # utf-8-sig: PowerShell and Notepad write a BOM, which would make the
+        # first record unparsable and silently drop one source.
+        for line in source.read_text(encoding="utf-8-sig").splitlines():
             line = line.strip()
-            if line:
-                try:
-                    records.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                skipped += 1
         with store_of(config, workspace) as store:
             count = ingest_records(store, records)
         console.print(f"[green]Ingested[/green] {count} source(s) from {source.name}")
+        if skipped:
+            # Silent skips are data loss: say how many lines were unusable.
+            console.print(f"[yellow]Skipped[/yellow] {skipped} unparsable line(s)")
 
     @citation_app.command("rank")
     def rank_command(
@@ -201,6 +208,31 @@ def create_citation_app(*, console: Console) -> typer.Typer:
             return
         for left, right, count in pairs[:20]:
             console.print(f"{count:3}  {left}  +  {right}")
+
+    @citation_app.command("structure")
+    def structure_command(
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Name how far the field is from having clear schools (chaos is a state)."""
+        from nanobot.citation import structure
+
+        with store_of(config, workspace) as store:
+            readout = structure(store.graph())
+        state = readout["state"]
+        colour = {"structured": "green", "emerging": "yellow", "chaotic": "red"}.get(str(state), "dim")
+        console.print(
+            f"[{colour}]{state}[/{colour}]  "
+            f"{readout['nodes']} nodes, {readout['edges']} edges, "
+            f"{readout['communities']} communities, "
+            f"largest {readout['largest_share']:.0%}, "
+            f"modularity {readout['modularity']}"
+        )
+        if state == "chaotic":
+            console.print(
+                "[dim]No schools yet. That is a normal state, not a defect: "
+                "the graph is telling you the field has not split.[/dim]"
+            )
 
     @citation_app.command("stale")
     def stale_command(
