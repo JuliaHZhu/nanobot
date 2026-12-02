@@ -200,3 +200,20 @@ def test_single_node_has_no_schools() -> None:
     assert readout["nodes"] == 1
     assert readout["communities"] == 1
     assert readout["state"] == "chaotic"
+
+
+def test_structure_separates_metadata_from_cited_only_nodes() -> None:
+    graph = {"a": {"b", "outside"}, "b": {"a"}, "outside": set()}
+
+    readout = structure(graph, metadata=2)
+
+    assert readout["nodes"] == 3
+    assert readout["with_metadata"] == 2
+    assert readout["cited_only"] == 1
+
+
+def test_structure_counts_metadata_against_its_own_graph() -> None:
+    readout = structure({"only": set()}, metadata=5)
+
+    assert readout["with_metadata"] == 1
+    assert readout["cited_only"] == 0

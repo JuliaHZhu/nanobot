@@ -190,14 +190,21 @@ STRUCTURED_AT = 0.50
 EMERGING_AT = 0.30
 
 
-def structure(graph: dict[str, set[str]], *, rounds: int = 20) -> dict[str, object]:
+def structure(
+    graph: dict[str, set[str]], *, rounds: int = 20, metadata: int = 0
+) -> dict[str, object]:
     """Name how far the field is from having clear schools.
 
     Boundary cases are real. A field where everything cites everything else has no
     schools yet, and calling that "chaotic" is more honest than forcing a
     partition; the thresholds only name the state, they do not create one.
+
+    `metadata` is the number of nodes carrying a source row. The rest exist only
+    because some reference pointed at them, and a read of the field should say so
+    rather than pretend the citation coverage is complete.
     """
     nodes = _nodes(graph)
+    known = min(max(metadata, 0), len(nodes))
     if not nodes:
         return {
             "nodes": 0,
@@ -206,6 +213,8 @@ def structure(graph: dict[str, set[str]], *, rounds: int = 20) -> dict[str, obje
             "largest_share": 0.0,
             "modularity": 0.0,
             "state": "empty",
+            "with_metadata": 0,
+            "cited_only": 0,
         }
     labels = communities(graph, rounds=rounds)
     sizes = Counter(labels.values())
@@ -223,6 +232,8 @@ def structure(graph: dict[str, set[str]], *, rounds: int = 20) -> dict[str, obje
         "largest_share": round(max(sizes.values()) / len(nodes), 3),
         "modularity": round(score, 3),
         "state": state,
+        "with_metadata": known,
+        "cited_only": len(nodes) - known,
     }
 
 

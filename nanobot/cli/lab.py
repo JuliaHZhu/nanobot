@@ -330,12 +330,14 @@ def create_citation_app(*, console: Console) -> typer.Typer:
         from nanobot.citation import structure
 
         with store_of(config, workspace) as store:
-            readout = structure(store.graph())
+            readout = structure(store.graph(), metadata=len(store.sources()))
         state = readout["state"]
         colour = {"structured": "green", "emerging": "yellow", "chaotic": "red"}.get(str(state), "dim")
         console.print(
             f"[{colour}]{state}[/{colour}]  "
-            f"{readout['nodes']} nodes, {readout['edges']} edges, "
+            f"{readout['nodes']} nodes "
+            f"({readout['with_metadata']} with metadata, {readout['cited_only']} cited-only), "
+            f"{readout['edges']} edges, "
             f"{readout['communities']} communities, "
             f"largest {readout['largest_share']:.0%}, "
             f"modularity {readout['modularity']}"
@@ -355,6 +357,11 @@ def create_citation_app(*, console: Console) -> typer.Typer:
         """Sources whose metadata is older than the refresh window."""
         with store_of(config, workspace) as store:
             stale = store.stale(max_age_days=max_age_days)
+            has_sources = bool(store.sources())
+        if not has_sources:
+            # An empty graph is not "current": nothing has been fetched yet.
+            console.print("[dim]No sources yet — run `nanobot citation ingest` first.[/dim]")
+            return
         if not stale:
             console.print("[green]Everything is current.[/green]")
             return

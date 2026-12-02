@@ -150,3 +150,30 @@ def test_citation_fronts_lists_co_citation(workspace: Path, citation_cli, tmp_pa
 
     assert fronts.exit_code == 0
     assert "a" in fronts.stdout and "b" in fronts.stdout
+
+
+def test_citation_stale_on_an_empty_graph_says_ingest_first(citation_cli, workspace: Path) -> None:
+    stale = runner.invoke(citation_cli, ["stale", "--workspace", str(workspace)])
+
+    assert stale.exit_code == 0
+    assert "No sources yet" in stale.stdout
+    assert "Everything is current" not in stale.stdout
+
+
+def test_citation_structure_reports_metadata_coverage(workspace: Path, citation_cli, tmp_path: Path) -> None:
+    export = tmp_path / "export.jsonl"
+    export.write_text(
+        "\n".join(
+            [
+                '{"key": "a"}',
+                '{"key": "b", "references": ["a", "outside"]}',
+            ]
+        ),
+        encoding="utf-8",
+    )
+    runner.invoke(citation_cli, ["ingest", str(export), "--workspace", str(workspace)])
+
+    readout = runner.invoke(citation_cli, ["structure", "--workspace", str(workspace)])
+
+    assert readout.exit_code == 0
+    assert "3 nodes (2 with metadata, 1 cited-only)" in readout.stdout
