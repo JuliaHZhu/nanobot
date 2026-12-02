@@ -1,6 +1,6 @@
 # Updating nanobot
 
-nanobot is installed as an editable source checkout. It is not published to PyPI, so the release-based update path is switched off: a bare `nanobot update` exits with status 2 and explains why rather than replacing the fork with the upstream package.
+This checkout's default install is an editable source checkout. It is not published to PyPI, so the release-based update path is switched off: a bare `nanobot update` exits with status 2 and explains why rather than replacing the fork with the upstream package.
 
 ## Installation Owners
 
