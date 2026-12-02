@@ -82,7 +82,13 @@ def agent(
 
 def _run_classic(runtime_config: Config, *, message: str | None, session_id: str | None,
                  markdown: bool, logs: bool) -> None:
-    from nanobot.agent.hooks import create_file_edit_activity_hook
+    from nanobot.agent.hooks import create_file_edit_activity_hook, make_skill_usage_hook
+
+    def _emit_skill_usage(line: str) -> None:
+        # Dim, after the reply: a turn that used no skill should be as visible as
+        # one that used three.
+        console.print(f"[dim]{line}[/dim]")
+
     from nanobot.agent.tools.image_generation import register_image_generation_tool
     from nanobot.agent.tools.mcp import MCPProvider
     from nanobot.agent.tools.registry import ToolRegistry
@@ -145,7 +151,10 @@ def _run_classic(runtime_config: Config, *, message: str | None, session_id: str
             bus,
             provider=provider,
             cron_service=cron,
-            hook_factories=[create_file_edit_activity_hook],
+            hook_factories=[
+                create_file_edit_activity_hook,
+                make_skill_usage_hook(_emit_skill_usage),
+            ],
             tool_registry=tools,
             context_builder=build_context_builder(runtime_config, cli=TERMINAL),
             builtin_assembly=install_goal,
