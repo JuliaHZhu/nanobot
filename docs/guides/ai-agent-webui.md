@@ -1,3 +1,6 @@
+> [!WARNING]
+> The WebUI was removed from this fork. This guide is kept for reference only: there is no browser workbench, no Apps page and no `webui` subcommand. Use [Quick Start](../quick-start.md) for the terminal and chat-channel setup.
+
 # How to Use an AI Agent WebUI with nanobot
 
 nanobot includes a browser WebUI for persistent chat sessions, visible agent activity, workspace controls, Apps, MCP presets, Skills, settings, and Automations.
@@ -22,10 +25,10 @@ The published wheel already includes the WebUI bundle. You only need the `webui/
 ## Minimal working example
 
 ```bash
-nanobot webui
+nanobot gateway --background
 ```
 
-The launcher checks setup, enables the local WebSocket channel after confirmation, starts the gateway, and opens the browser.
+This starts the channels, cron, heartbeat and Dream loop in the background. Interactive chat runs in the terminal with `nanobot agent`.
 
 When nanobot edits a file, the WebUI activity timeline can show the changed line counts, a unified diff, and an **Open file** action for a read-only preview. File previews use the chat's current workspace access mode: restricted access stays inside the selected workspace, while Full Access can preview files outside the workspace when the gateway allows it.
 
