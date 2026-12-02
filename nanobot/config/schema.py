@@ -73,7 +73,11 @@ class DreamConfig(Base):
 
     _HOUR_MS = 3_600_000
 
-    enabled: bool = True
+    # Off by default: Dream rewrites the resident memory files in place, which lets
+    # a summary become the only surviving record. Research claims belong in the
+    # append-only evidence ledger (nanobot.evidence); enable this only for
+    # assistants that want a prose memory digest.
+    enabled: bool = False
     interval_h: int = Field(default=2, ge=1)
     cron: str | None = Field(
         default=None,

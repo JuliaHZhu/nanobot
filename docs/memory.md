@@ -2,6 +2,14 @@
 
 nanobot keeps recent chat history separate from long-term memory like your preferences, background, and ongoing project knowledge. You can inspect, edit, and restore long-term memory at any time.
 
+> [!IMPORTANT]
+> Research claims belong in the **evidence ledger** (`<workspace>/evidence/evidence.sqlite3`), not in
+> resident memory. The ledger is append-only, every entry is a verbatim quote with a locator, and a
+> claim's confidence (`speculative` → `suggestive` → `provisional` → `verified`) is recomputed from
+> the marks that cite that evidence. Only a human can mint `verified`. Use the `evidence_add`,
+> `evidence_mark` and `evidence_prove` tools. Dream, which rewrites memory files in place, is
+> therefore disabled by default; enable it only if you want a prose memory digest alongside the ledger.
+
 > [!NOTE]
 > An agent replying "Got it, I'll remember that" does not automatically guarantee a preference was written to long-term memory. You can verify or update it directly using the steps below.
 
