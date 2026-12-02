@@ -211,6 +211,77 @@ class EvidenceProveTool(Tool):
         )
 
 
+@tool_parameters(
+    {
+        "type": "object",
+        "properties": {
+            "mode": {
+                "type": "string",
+                "enum": ["stamp", "recheck"],
+                "description": (
+                    "stamp: readings awaiting a human verified mark. "
+                    "recheck: unstamped readings whose evidence has aged out."
+                ),
+            },
+            "limit": {"type": "integer", "description": "Maximum items to return."},
+            "older_than_days": {
+                "type": "integer",
+                "description": "For recheck: evidence older than this many days (default 90).",
+            },
+        },
+        "required": ["mode"],
+        "additionalProperties": False,
+    },
+)
+class EvidenceReviewTool(Tool):
+    """List the readings that need a human decision or a fresh look."""
+
+    def __init__(self, ctx: ToolContext | None = None) -> None:
+        self._ctx = ctx
+
+    @property
+    def name(self) -> str:
+        return "evidence_review"
+
+    @property
+    def read_only(self) -> bool:
+        return True
+
+    @property
+    def description(self) -> str:
+        return (
+            "List readings that need attention. 'stamp' shows what still needs a human "
+            "verified mark, disputed and best-supported first; 'recheck' shows unstamped "
+            "readings whose evidence has aged out. Neither changes the ledger."
+        )
+
+    @classmethod
+    def create(cls, ctx: ToolContext) -> "EvidenceReviewTool":
+        return cls(ctx)
+
+    async def execute(self, **kwargs: Any) -> Any:
+        from nanobot.evidence.review import recheck_queue, stamp_queue
+
+        request = current_request_context()
+        mode = str(kwargs["mode"])
+        limit = int(kwargs.get("limit") or 20)
+        try:
+            store = _store(self._ctx, request.workspace if request else None)
+            if mode == "stamp":
+                items = [item.as_dict() for item in stamp_queue(store, limit=limit)]
+            elif mode == "recheck":
+                older = int(kwargs.get("older_than_days") or 90)
+                items = [
+                    item.as_dict()
+                    for item in recheck_queue(store, older_than_days=older, limit=limit)
+                ]
+            else:
+                return ToolResult.error(f"unknown mode: {mode}")
+        except EvidenceError as exc:
+            return ToolResult.error(str(exc))
+        return json.dumps({"mode": mode, "count": len(items), "items": items}, ensure_ascii=False)
+
+
 def human_source_allowed() -> str:
     """The one source kind allowed to mint a verified tier."""
     return HUMAN_SOURCE
