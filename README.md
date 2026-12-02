@@ -102,7 +102,7 @@ nanobot update --dev                      # 同一个动作，走 CLI 自带的�
 
 自己打过 wheel 的，改装新 wheel（`uv pip install nanobot_ai-*.whl`），不要让它去 PyPI 找同名包。
 
-这三种都不能用裸的 `nanobot update`——那条查 PyPI 的 `nanobot-ai`，会把这份 fork 换成上游版本。
+这三条路径都不能用裸的 `nanobot update`——那条查 PyPI 的 `nanobot-ai`，会把这份 fork 换成上游版本。
 
 ## 和上游的关系
 
