@@ -92,7 +92,7 @@ def test_retired_serve_prints_migration_hint_without_initializing(tmp_path, lega
     assert result.returncode == 2, result.stderr
     assert result.stdout == ""
     assert "'nanobot serve' has been removed" in result.stderr
-    assert "'nanobot webui'" in result.stderr
+    assert "'nanobot agent'" in result.stderr
     assert "/v1 endpoints have no drop-in replacement" in result.stderr
     assert "old-config.json" not in result.stderr
     assert not instance.exists()

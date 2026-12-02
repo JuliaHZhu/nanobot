@@ -129,7 +129,6 @@ def test_status_reports_missing_key_for_anthropic_backends(
     assert f"{label}: not set" in output
     assert "provider/model configuration is ready" not in output
     assert 'Next: nanobot agent -m "Hello!"' not in output
-    assert "Settings → Models" in output
 
 
 @pytest.mark.parametrize(
@@ -174,7 +173,6 @@ def test_status_reports_missing_provider_with_shortest_setup_routes(tmp_path) ->
     assert result.exit_code == 0
     assert "Agent: ✗" in result.stdout
     assert "No provider is configured for model" in result.stdout
-    assert "Settings → Models" in _without_rendered_line_breaks(result.stdout)
     assert "nanobot onboard --wizard" in result.stdout
     assert "nanobot status --config" in result.stdout
 
@@ -274,7 +272,6 @@ def test_agent_provider_setup_failure_points_to_shortest_routes(tmp_path) -> Non
 
     assert result.exit_code == 1
     assert "Agent cannot start: No provider is configured for model" in output
-    assert "Settings → Models" in output
     assert "nanobot onboard --wizard" in output
     assert "nanobot status --config" in output
     assert "Traceback" not in output
@@ -317,7 +314,6 @@ def test_gateway_provider_setup_failure_points_to_shortest_routes_when_webui_dis
 
     assert result.exit_code == 1
     assert "Gateway cannot start: No provider is configured for model" in output
-    assert "Settings → Models" in output
     assert "nanobot onboard --wizard" in output
     assert "nanobot status --config" in output
     assert config_path.name in output
@@ -408,5 +404,4 @@ def test_status_missing_file_points_to_setup_without_changing_exit_contract(tmp_
 
     assert result.exit_code == 0
     assert "configuration file not found" in result.stdout
-    assert "nanobot webui" in result.stdout
     assert "nanobot onboard --wizard" in result.stdout

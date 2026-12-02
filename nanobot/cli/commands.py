@@ -137,7 +137,7 @@ def _retired_serve() -> None:
     """Explain the removal without processing flags from old launch scripts."""
     typer.echo(
         "'nanobot serve' has been removed. No API server was started.\n"
-        "To chat in your browser, run 'nanobot webui'.\n"
+        "Chat through a configured channel, or run 'nanobot agent'.\n"
         "The old /v1 endpoints have no drop-in replacement.",
         err=True,
     )
@@ -215,11 +215,11 @@ def onboard(
 
     sync_workspace_templates(workspace_path)
 
-    webui_cmd = "nanobot webui"
+    agent_cmd = "nanobot agent"
     if explicit_config:
-        webui_cmd += f' -c "{config_path}"'
+        agent_cmd += f' -c "{config_path}"'
 
-    typer.echo(f"\n✓ nanobot is ready. Run: {webui_cmd}")
+    typer.echo(f"\n✓ nanobot is ready. Run: {agent_cmd}")
 
 
 def _onboard_plugins(config_path: Path) -> None:

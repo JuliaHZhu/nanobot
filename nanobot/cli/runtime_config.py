@@ -75,10 +75,8 @@ def _status_command(config_path: Path) -> str:
 def _print_model_setup_steps(config_path: Path) -> None:
     config_arg = f'--config "{config_path}"'
     console.print(
-        f"  WebUI: run [cyan]nanobot webui {escape(config_arg)}[/cyan], "
-        "then open Settings → Models"
+        f"  Model setup: run [cyan]nanobot onboard --wizard {escape(config_arg)}[/cyan]"
     )
-    console.print(f"  CLI:   run [cyan]nanobot onboard --wizard {escape(config_arg)}[/cyan]")
     console.print(f"  Check: [cyan]{escape(_status_command(config_path))}[/cyan]")
 
 
