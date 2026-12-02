@@ -10,6 +10,9 @@ Two invariants are enforced by the storage layer itself:
 * rows are insert-only — ``UPDATE``/``DELETE`` abort inside SQLite;
 * every evidence event must carry a verbatim quote *and* a locator, so a
   paraphrase cannot be recorded as if it were evidence.
+
+One connection is kept per store: reopening SQLite for every append made a
+10k-event ledger take minutes, and a day of work writes that many events.
 """
 
 from __future__ import annotations
@@ -33,11 +36,13 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL,
+    target TEXT,
     payload TEXT NOT NULL,
     occurred_at TEXT NOT NULL,
     recorded_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_kind ON events(kind);
+CREATE INDEX IF NOT EXISTS events_kind_target ON events(kind, target);
 CREATE TRIGGER IF NOT EXISTS events_no_update
 BEFORE UPDATE ON events
 BEGIN
@@ -49,6 +54,8 @@ BEGIN
     SELECT RAISE(ABORT, 'evidence store is append-only');
 END;
 """
+
+_COLUMNS = "id, kind, target, payload, occurred_at, recorded_at"
 
 
 class EvidenceError(ValueError):
@@ -62,6 +69,7 @@ class Event:
     payload: dict[str, Any]
     occurred_at: str
     recorded_at: str
+    target: str | None = None
 
     @property
     def quote(self) -> str:
@@ -86,17 +94,42 @@ class EvidenceStore:
     def __init__(self, workspace: Path) -> None:
         self.workspace = Path(workspace).expanduser()
         self.path = ledger_path(self.workspace)
-        self._lock = threading.Lock()
-        self._initialized = False
+        self._lock = threading.RLock()
+        self._connection: sqlite3.Connection | None = None
 
+    # -- plumbing -------------------------------------------------------
     def _connect(self) -> sqlite3.Connection:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        connection = sqlite3.connect(self.path, timeout=10.0, isolation_level=None)
-        connection.row_factory = sqlite3.Row
-        if not self._initialized:
+        with self._lock:
+            if self._connection is not None:
+                return self._connection
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            connection = sqlite3.connect(
+                self.path, timeout=10.0, isolation_level=None, check_same_thread=False
+            )
+            connection.row_factory = sqlite3.Row
             connection.executescript(_SCHEMA)
-            self._initialized = True
-        return connection
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA synchronous=NORMAL")
+            self._connection = connection
+            return connection
+
+    def close(self) -> None:
+        with self._lock:
+            if self._connection is not None:
+                self._connection.close()
+                self._connection = None
+
+    def __enter__(self) -> "EvidenceStore":
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    def __del__(self) -> None:  # pragma: no cover - best effort cleanup
+        try:
+            self.close()
+        except Exception:
+            pass
 
     # -- writes ---------------------------------------------------------
     def append(
@@ -105,6 +138,7 @@ class EvidenceStore:
         payload: dict[str, Any],
         *,
         occurred_at: str | None = None,
+        target: str | None = None,
     ) -> Event:
         if kind not in KINDS:
             raise EvidenceError(f"unknown event kind: {kind}")
@@ -112,23 +146,19 @@ class EvidenceStore:
         body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         with self._lock:
             connection = self._connect()
-            try:
-                cursor = connection.execute(
-                    "INSERT INTO events(kind, payload, occurred_at, recorded_at) VALUES (?, ?, ?, ?)",
-                    (kind, body, occurred_at or recorded_at, recorded_at),
-                )
-                event_id = int(cursor.lastrowid or 0)
-                connection.commit()
-            finally:
-                # sqlite3's context manager commits but never closes; an unclosed
-                # handle keeps the file locked, which breaks renames and cleanup.
-                connection.close()
+            cursor = connection.execute(
+                "INSERT INTO events(kind, target, payload, occurred_at, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (kind, target, body, occurred_at or recorded_at, recorded_at),
+            )
+            event_id = int(cursor.lastrowid or 0)
         return Event(
             id=event_id,
             kind=kind,
             payload=payload,
             occurred_at=occurred_at or recorded_at,
             recorded_at=recorded_at,
+            target=target,
         )
 
     def add_evidence(
@@ -185,12 +215,11 @@ class EvidenceStore:
             raise EvidenceError(f"unknown stance: {stance}")
         if not evidence_ids:
             raise EvidenceError("a mark must cite at least one evidence id")
-        missing = sorted(set(evidence_ids) - {event.id for event in self.get_many(evidence_ids)})
+        cited = self.get_many(evidence_ids)
+        missing = sorted({int(value) for value in evidence_ids} - {event.id for event in cited})
         if missing:
             raise EvidenceError(f"unknown evidence ids: {missing}")
-        wrong_kind = [
-            event.id for event in self.get_many(evidence_ids) if event.kind != KIND_EVIDENCE
-        ]
+        wrong_kind = [event.id for event in cited if event.kind != KIND_EVIDENCE]
         if wrong_kind:
             raise EvidenceError(f"ids are not evidence events: {sorted(wrong_kind)}")
         return self.append(
@@ -204,62 +233,14 @@ class EvidenceStore:
                 "comment": comment.strip(),
             },
             occurred_at=occurred_at,
+            target=clean_target,
         )
 
     # -- reads ----------------------------------------------------------
-    def iter_events(self, *, kind: str | None = None) -> Iterator[Event]:
-        query = "SELECT id, kind, payload, occurred_at, recorded_at FROM events"
-        params: tuple[Any, ...] = ()
-        if kind is not None:
-            query += " WHERE kind = ?"
-            params = (kind,)
-        query += " ORDER BY id"
-        connection = self._connect()
-        try:
-            for row in connection.execute(query, params):
-                yield Event(
-                    id=int(row["id"]),
-                    kind=str(row["kind"]),
-                    payload=json.loads(row["payload"]),
-                    occurred_at=str(row["occurred_at"]),
-                    recorded_at=str(row["recorded_at"]),
-                )
-        finally:
-            connection.close()
-
-    def get(self, event_id: int) -> Event | None:
-        connection = self._connect()
-        try:
-            row = connection.execute(
-                "SELECT id, kind, payload, occurred_at, recorded_at FROM events WHERE id = ?",
-                (int(event_id),),
-            ).fetchone()
-        finally:
-            connection.close()
-        if row is None:
-            return None
-        return Event(
-            id=int(row["id"]),
-            kind=str(row["kind"]),
-            payload=json.loads(row["payload"]),
-            occurred_at=str(row["occurred_at"]),
-            recorded_at=str(row["recorded_at"]),
-        )
-
-    def get_many(self, event_ids: list[int] | set[int]) -> list[Event]:
-        ids = sorted({int(value) for value in event_ids})
-        if not ids:
-            return []
-        placeholders = ",".join("?" * len(ids))
-        connection = self._connect()
-        try:
-            rows = connection.execute(
-                f"SELECT id, kind, payload, occurred_at, recorded_at FROM events "
-                f"WHERE id IN ({placeholders}) ORDER BY id",
-                ids,
-            ).fetchall()
-        finally:
-            connection.close()
+    def _rows(self, query: str, params: tuple[Any, ...] = ()) -> list[Event]:
+        with self._lock:
+            connection = self._connect()
+            rows = connection.execute(query, params).fetchall()
         return [
             Event(
                 id=int(row["id"]),
@@ -267,6 +248,42 @@ class EvidenceStore:
                 payload=json.loads(row["payload"]),
                 occurred_at=str(row["occurred_at"]),
                 recorded_at=str(row["recorded_at"]),
+                target=str(row["target"]) if row["target"] is not None else None,
             )
             for row in rows
         ]
+
+    def iter_events(self, *, kind: str | None = None) -> Iterator[Event]:
+        if kind is None:
+            yield from self._rows(f"SELECT {_COLUMNS} FROM events ORDER BY id")
+            return
+        yield from self._rows(
+            f"SELECT {_COLUMNS} FROM events WHERE kind = ? ORDER BY id", (kind,)
+        )
+
+    def marks(self) -> list[Event]:
+        """Every mark, in insertion order — the input to a single-pass reading."""
+        return self._rows(f"SELECT {_COLUMNS} FROM events WHERE kind = ? ORDER BY id", (KIND_MARK,))
+
+    def evidence_sources(self) -> dict[int, str]:
+        """Evidence id to source id, loaded once so readings do not re-query."""
+        sources: dict[int, str] = {}
+        for event in self._rows(
+            f"SELECT {_COLUMNS} FROM events WHERE kind = ?", (KIND_EVIDENCE,)
+        ):
+            sources[event.id] = event.source_id.strip()
+        return sources
+
+    def get(self, event_id: int) -> Event | None:
+        rows = self._rows(f"SELECT {_COLUMNS} FROM events WHERE id = ?", (int(event_id),))
+        return rows[0] if rows else None
+
+    def get_many(self, event_ids: list[int] | set[int]) -> list[Event]:
+        ids = sorted({int(value) for value in event_ids})
+        if not ids:
+            return []
+        placeholders = ",".join("?" * len(ids))
+        return self._rows(
+            f"SELECT {_COLUMNS} FROM events WHERE id IN ({placeholders}) ORDER BY id",
+            tuple(ids),
+        )

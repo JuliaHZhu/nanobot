@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nanobot.evidence.store import EvidenceStore, ledger_path
-from nanobot.evidence.tiers import Reading, aggregate, known_targets
+from nanobot.evidence.tiers import Reading, aggregate_all
 
 DEFAULT_LIMIT = 8
 DEFAULT_MAX_CHARS = 120
@@ -52,11 +52,10 @@ def build_view(
     if limit <= 0 or not ledger_path(workspace).is_file():
         return ""
     store = EvidenceStore(workspace)
-    targets = known_targets(store)
-    if not targets:
+    readings = list(aggregate_all(store).values())
+    if not readings:
         return ""
 
-    readings = [aggregate(store, target) for target in targets]
     readings.sort(key=_order)
     shown = readings[:limit]
 

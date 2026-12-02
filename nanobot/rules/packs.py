@@ -23,7 +23,16 @@ PACKS_DIR_NAME = "rules/packs"
 DEFAULT_BUDGET = 10
 DEFAULT_LONG_TERM_SLOTS = 5
 DEFAULT_PROMOTE_AFTER = 3
+# One mounted rule is one line: past this length it stops being read.
+MAX_RULE_CHARS = 200
 _RULE_BULLET = re.compile(r"^\s*[-*]\s+(?P<text>\S.*)$")
+
+
+def _clip(text: str, *, limit: int = MAX_RULE_CHARS) -> str:
+    collapsed = " ".join(text.split())
+    if len(collapsed) <= limit:
+        return collapsed
+    return collapsed[: limit - 1].rstrip() + "…"
 
 
 def packs_dir(workspace: Path) -> Path:
@@ -116,7 +125,7 @@ def build_view(
         recent.append(rule)
         seen.add(rule.key)
 
-    lines = [f"- {rule.text}" for rule in promoted + recent]
+    lines = [f"- {_clip(rule.text)}" for rule in promoted + recent]
     if not lines:
         return ""
 

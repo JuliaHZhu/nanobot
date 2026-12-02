@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from nanobot.agent.context import ContextBuilder
-from nanobot.rules import build_view, packs_dir, read_packs, survival
+from nanobot.rules import MAX_RULE_CHARS, build_view, packs_dir, read_packs, survival
 
 
 @pytest.fixture()
@@ -52,6 +52,14 @@ def test_budget_is_hard(workspace: Path) -> None:
 
     lines = [line for line in build_view(workspace, budget=10).splitlines() if line.startswith("- ")]
     assert len(lines) == 10
+
+
+def test_a_rule_line_is_clipped_to_one_readable_line(workspace: Path) -> None:
+    _write_pack(workspace, "2026-01-01", ["x" * 500])
+
+    line = next(line for line in build_view(workspace).splitlines() if line.startswith("- "))
+    assert line.endswith("…")
+    assert len(line) <= MAX_RULE_CHARS + 2
 
 
 def test_reappearing_rules_are_promoted_to_long_term(workspace: Path) -> None:

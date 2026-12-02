@@ -82,56 +82,87 @@ def marks_for_target(store: EvidenceStore, target: str) -> list[Event]:
     ]
 
 
-def aggregate(store: EvidenceStore, target: str) -> Reading:
-    """Recompute one target's reading from every mark that points at it."""
-    support_marks = 0
-    contradict_marks = 0
-    support_sources: set[str] = set()
-    contradict_sources: set[str] = set()
-    verified_by_human = False
-    evidence_ids: set[int] = set()
+def aggregate_all(store: EvidenceStore) -> dict[str, Reading]:
+    """Every target's reading in one pass over the ledger.
 
-    for mark in marks_for_target(store, target):
-        stance = str(mark.payload.get("stance", "support"))
-        tier = str(mark.payload.get("tier", "speculative"))
-        source_kind = str(mark.payload.get("source_kind", "ai_infer"))
-        cited = {int(value) for value in mark.payload.get("evidence_ids") or []}
-        evidence_ids.update(cited)
-        sources = _sources_for(store, mark)
-        if stance == "contradict":
-            contradict_marks += 1
-            contradict_sources.update(sources)
+    The per-target form re-scanned the whole ledger for each target, which is
+    quadratic: a 10k-event ledger took 24s to render a nine-line view. Readings
+    are needed for the prompt every turn, so they are computed in a single pass
+    over marks with the evidence sources resolved once.
+    """
+    sources = store.evidence_sources()
+    support_marks: dict[str, int] = {}
+    contradict_marks: dict[str, int] = {}
+    support_sources: dict[str, set[str]] = {}
+    contradict_sources: dict[str, set[str]] = {}
+    verified: dict[str, bool] = {}
+    evidence_ids: dict[str, set[int]] = {}
+
+    for mark in store.marks():
+        target = str(mark.payload.get("target", "")).strip()
+        if not target:
             continue
-        support_marks += 1
-        support_sources.update(sources)
-        if tier == "verified" and source_kind == HUMAN_SOURCE:
-            verified_by_human = True
+        cited = {int(value) for value in mark.payload.get("evidence_ids") or []}
+        evidence_ids.setdefault(target, set()).update(cited)
+        mark_sources = {sources[value] for value in cited if sources.get(value)}
+        stance = str(mark.payload.get("stance", "support"))
+        if stance == "contradict":
+            contradict_marks[target] = contradict_marks.get(target, 0) + 1
+            contradict_sources.setdefault(target, set()).update(mark_sources)
+            continue
+        support_marks[target] = support_marks.get(target, 0) + 1
+        support_sources.setdefault(target, set()).update(mark_sources)
+        if (
+            str(mark.payload.get("tier", "speculative")) == "verified"
+            and str(mark.payload.get("source_kind", "ai_infer")) == HUMAN_SOURCE
+        ):
+            verified[target] = True
 
-    contested = bool(contradict_sources)
-    if verified_by_human and not contested:
-        tier = "verified"
-    elif verified_by_human and contested:
-        # A human stamp stays visible; the contradiction is reported, not hidden.
-        tier = "verified"
-    elif contested:
-        tier = "suggestive" if support_sources else "speculative"
-    elif len(support_sources) >= PROVISIONAL_SOURCE_COUNT:
-        tier = "provisional"
-    elif support_sources:
-        tier = "suggestive"
-    else:
-        tier = "speculative"
+    readings: dict[str, Reading] = {}
+    for target in sorted(evidence_ids):
+        up = support_sources.get(target, set())
+        down = contradict_sources.get(target, set())
+        contested = bool(down)
+        if verified.get(target):
+            # A human stamp stays visible; the contradiction is reported, not hidden.
+            tier = "verified"
+        elif contested:
+            tier = "suggestive" if up else "speculative"
+        elif len(up) >= PROVISIONAL_SOURCE_COUNT:
+            tier = "provisional"
+        elif up:
+            tier = "suggestive"
+        else:
+            tier = "speculative"
+        readings[target] = Reading(
+            target=target,
+            tier=tier,
+            contested=contested,
+            support_marks=support_marks.get(target, 0),
+            contradict_marks=contradict_marks.get(target, 0),
+            support_sources=tuple(sorted(up)),
+            contradict_sources=tuple(sorted(down)),
+            verified_by_human=bool(verified.get(target)),
+            evidence_ids=tuple(sorted(evidence_ids[target])),
+        )
+    return readings
 
+
+def aggregate(store: EvidenceStore, target: str) -> Reading:
+    """Recompute one target's reading."""
+    found = aggregate_all(store).get(target.strip())
+    if found is not None:
+        return found
     return Reading(
         target=target,
-        tier=tier,
-        contested=contested,
-        support_marks=support_marks,
-        contradict_marks=contradict_marks,
-        support_sources=tuple(sorted(support_sources)),
-        contradict_sources=tuple(sorted(contradict_sources)),
-        verified_by_human=verified_by_human,
-        evidence_ids=tuple(sorted(evidence_ids)),
+        tier="speculative",
+        contested=False,
+        support_marks=0,
+        contradict_marks=0,
+        support_sources=(),
+        contradict_sources=(),
+        verified_by_human=False,
+        evidence_ids=(),
     )
 
 
@@ -139,9 +170,9 @@ def readings(store: EvidenceStore, targets: Iterable[str]) -> list[Reading]:
     return [aggregate(store, target) for target in targets]
 
 def known_targets(store: EvidenceStore) -> list[str]:
-    """Every target that has at least one mark."""
+    """Every target that has at least one mark, straight from the indexed column."""
     seen: list[str] = []
-    for mark in store.iter_events(kind=KIND_MARK):
+    for mark in store.marks():
         target = str(mark.payload.get("target", "")).strip()
         if target and target not in seen:
             seen.append(target)

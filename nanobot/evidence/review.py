@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from nanobot.evidence.store import EvidenceStore
-from nanobot.evidence.tiers import Reading, aggregate, known_targets
+from nanobot.evidence.tiers import Reading, aggregate_all
 
 DEFAULT_OLDER_THAN_DAYS = 90
 DEFAULT_LIMIT = 20
@@ -78,7 +78,7 @@ def stamp_queue(store: EvidenceStore, *, limit: int = DEFAULT_LIMIT) -> list[Sta
     """Readings that evidence supports but no human has verified, most urgent first."""
     items = [
         StampItem(reading)
-        for reading in (aggregate(store, target) for target in known_targets(store))
+        for reading in aggregate_all(store).values()
         if not reading.verified_by_human and reading.support_marks > 0
     ]
     items.sort(
@@ -103,8 +103,7 @@ def recheck_queue(
     moment = now or datetime.now(timezone.utc)
     cutoff = moment - timedelta(days=max(older_than_days, 0))
     items: list[RecheckItem] = []
-    for target in known_targets(store):
-        reading = aggregate(store, target)
+    for reading in aggregate_all(store).values():
         if reading.verified_by_human or not reading.support_marks:
             continue
         newest = _newest_evidence_at(store, reading)
