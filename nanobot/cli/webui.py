@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from rich.console import Console
 
 from nanobot.cli import terminal as cli_terminal
-from nanobot.cli.dock import dock_icon, request_gateway_icon
+from nanobot.cli.dock import request_gateway_icon
 from nanobot.cli.runtime_config import (
     _print_config_error,
     _print_runtime_config_validation_error,
@@ -290,9 +290,6 @@ def webui(
                     output=lambda message: console.print(message, style="dim", markup=False),
                 ) as dev_server:
                     managed = not existing_gateway or runtime.status().running
-                    desktop.enter_context(dock_icon(
-                        dev_browser_url, instance=runtime.paths.state_path, enabled=not no_dock,
-                    ))
                     announce_ready(dev_browser_url, managed=managed)
                     if managed:
                         _attach_to_background_gateway(
@@ -312,9 +309,6 @@ def webui(
             return
 
         managed = not existing_gateway or runtime.status().running
-        desktop.enter_context(dock_icon(
-            webui_url, instance=runtime.paths.state_path, enabled=managed and not no_dock,
-        ))
         announce_ready(webui_url, managed=managed)
         if managed:
             _attach_to_background_gateway(runtime, log_cursor=log_cursor)
