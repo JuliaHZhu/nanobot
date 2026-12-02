@@ -1,4 +1,4 @@
-import json
+﻿import json
 import os
 import signal
 import socket
@@ -286,10 +286,10 @@ def test_classic_cli_holds_data_lease_before_writers_and_through_exit(startup_pr
     monkeypatch.setattr(cli_agent, "_run_classic", run_classic)
     with data_access([config.workspace_path / "sessions"], updating=True):
         with pytest.raises(InstallationBusyError, match="data is in use"):
-            cli_agent.agent(message="hello", classic=True, theme="auto")
+            cli_agent.agent(message="hello")
     assert not reached
     with pytest.raises(RuntimeError, match="simulated classic runtime exit"):
-        cli_agent.agent(message="hello", classic=True, theme="auto")
+        cli_agent.agent(message="hello")
     with data_access([config.workspace_path / "sessions"], updating=True):
         pass
     assert reached == [True]
@@ -374,7 +374,7 @@ def test_recorded_launch_restarts_same_actual_gateway(private_home, tmp_path, mo
     from nanobot.gateway.runtime import GatewayInstance, GatewayRuntime
 
     profile = tmp_path / "gateway home" if selected_home else private_home / ".nanobot"
-    workspace = tmp_path / "中文 user project"
+    workspace = tmp_path / "涓枃 user project"
     config_path = profile / "config data/config.json" if selected_home else profile / "config.json"
     working_directory = tmp_path / "original working directory"
     config_path.parent.mkdir(parents=True)
