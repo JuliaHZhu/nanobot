@@ -8,7 +8,7 @@ For source-code structure and contributor details, see [Architecture](./architec
 
 ```mermaid
 flowchart LR
-    U["WebUI / Terminal / Chat Apps"] --> G["Gateway"]
+    U["Terminal / Chat Apps"] --> G["Gateway"]
     G --> A["Agent"]
     A --> P["AI Provider"]
     A --> T["Tools (Files, Shell, Web, MCP)"]
@@ -19,12 +19,12 @@ flowchart LR
 |---|---|
 | Agent | Reads your message and conversation context, runs enabled tools when needed, and writes the reply |
 | Providers | AI services or local servers (OpenRouter, Anthropic, OpenAI, Bedrock, Ollama, vLLM, and more) |
-| Channels | Ways to talk to nanobot: WebUI, terminal (CLI/TUI), Telegram, Discord, Slack, Feishu, WeChat, Email, Mattermost, Linear, and others |
+| Channels | Ways to talk to nanobot: terminal (CLI), Telegram, Discord, Slack, Feishu, WeChat, Email, Mattermost, Linear, and others |
 | Tools | Capabilities the agent can use, such as files, shell commands, web search, MCP servers, image generation, automations, and subagents |
 | Memory | Saved conversation history and long-term workspace notes that carry context forward |
-| Gateway | The background service that keeps the WebUI, chat apps, and automations running |
+| Gateway | The background service that keeps chat apps and automations running |
 
-To send a single test message, run `nanobot agent -m "Hello!"`. For everyday use with the WebUI, chat apps, or scheduled tasks, nanobot runs the gateway in the background.
+To send a single test message, run `nanobot agent -m "Hello!"`. For everyday use with chat apps or scheduled tasks, nanobot runs the gateway in the background.
 
 ## Config vs Workspace
 
@@ -38,33 +38,19 @@ By default, everything lives under `~/.nanobot/`:
 
 The **config file** controls what nanobot is allowed to use. The **workspace** holds the agent's durable state. You can point commands at a different config or workspace with `--config` and `--workspace` (or `--home`; see [Multiple Instances](./multiple-instances.md)).
 
-### Agent Workspace and Project Workspace
-
-Your configured workspace is the **agent workspace**. In the WebUI, you can also pick a different **project workspace** (such as a code repository) for a specific topic without changing your agent's identity or memory:
-
-| What | Comes from |
-|---|---|
-| Project instructions (`AGENTS.md`) | The selected project folder |
-| Agent personality and user profile (`SOUL.md`, `USER.md`) | The agent workspace |
-| Long-term memory and custom skills (`memory/`, `skills/`) | The agent workspace |
-| Relative file paths and shell commands | The selected project folder |
-
-When you do not pick a separate project, both roles use the same directory. Picking a project changes where the agent works for that topic; it does not create a separate agent or separate memory.
-
-## Entry Points: CLI, WebUI, and Gateway
+## Entry Points: CLI and Gateway
 
 | Entry point | Command | Best for |
 |---|---|---|
 | One-shot CLI | `nanobot agent -m "..."` | Quick checks, scripts, and troubleshooting |
-| Interactive CLI / TUI | `nanobot` (or `nanobot agent`) | Terminal chat with saved session history |
-| WebUI | `nanobot webui` | Everyday browser workbench (starts the gateway automatically) |
+| Interactive CLI | `nanobot` (or `nanobot agent`) | Terminal chat with saved session history |
 | Gateway | `nanobot gateway` | Headless servers, chat apps, and background automations |
 
-The WebUI runs on port `8765` by default (`http://127.0.0.1:8765`). The gateway health check runs on port `18790` (`http://127.0.0.1:18790/health`).
+The WebSocket channel listens on port `8765` when configured. The gateway health check runs on port `18790`.
 
 ## Providers and Model Presets
 
-Configure your providers and models in **Settings → Models**, then pick a preset from the chat composer.
+Configure your providers and models in `~/.nanobot/config.json`, or run `nanobot onboard --wizard` and answer the prompts. Then pick a preset in the chat.
 
 A **model preset** pairs a provider with a model ID (and optional settings). Pinning the provider explicitly inside each preset is the easiest way to avoid setup mistakes. OAuth providers (such as OpenAI Codex, xAI Grok, and GitHub Copilot) require signing in first and selecting that provider in your preset.
 
@@ -95,7 +81,7 @@ See [Providers and Models](./providers.md) and the [Provider Cookbook](./provide
 
 nanobot separates short-term chat history from long-term memory:
 
-- **Sessions** keep the messages of each conversation. By default, each WebUI topic and each chat-app thread has its own session.
+- **Sessions** keep the messages of each conversation. By default, each terminal session and each chat-app thread has its own session.
 - **Long-term memory** lives in your agent workspace (`SOUL.md`, `USER.md`, `memory/MEMORY.md`, and optional `memory/wiki/` pages).
 - **Dream** is a periodic background job that reviews summarized conversations and updates your long-term memory so important preferences and facts carry across topics.
 
@@ -103,22 +89,21 @@ See [Memory](./memory.md) for how memory works and how to inspect or restore it.
 
 ## Apps, Plugins, and Skills
 
-You can extend nanobot from the **Apps** and **Skills** pages in the WebUI:
+You can extend nanobot with plugins, skills, and MCP servers:
 
 | Concept | What it does |
 |---|---|
 | Agent Plugin | An installable package that bundles skills, MCP servers, or both |
 | Skill | Reusable instructions loaded when relevant or invoked with `$skill-name` |
 | MCP server | External tools exposed to the agent over Model Context Protocol |
-| CLI App | A local command-line tool adapter managed from **Apps** |
+| CLI App | A local command-line tool adapter |
 
 Manage them from the terminal with `nanobot plugins list`.
 
 ## Tools and Safety
 
-nanobot includes built-in tools for files, shell commands, web search/fetch, image generation, automations, and subagents, plus any tools added through **Apps**.
+nanobot includes built-in tools for files, shell commands, web search/fetch, image generation, automations, and subagents, plus any tools added through plugins.
 
-- In the WebUI, use **Restricted** mode to keep file and shell work inside the selected workspace.
 - For chat apps, use pairing or `allowFrom` allowlists so only people you approve can talk to your bot.
 - For tighter restrictions, sandboxing, and network rules, see [Configuration: Security](./configuration.md#security).
 

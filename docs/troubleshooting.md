@@ -1,13 +1,13 @@
 # Troubleshooting
 
-Start at the top and follow the first step that matches your problem. This isolates installation or model errors before you debug the browser or a chat app.
+Start at the top and follow the first step that matches your problem. This isolates installation or model errors before you debug the gateway or a chat app.
 
 ## Fast Diagnosis Order
 
 1. **`nanobot` is not found or will not start:** Run `nanobot --version` and see [Installation Problems](#installation-problems).
 2. **nanobot starts, but setup looks incomplete:** Run `nanobot status`. It checks your config, workspace, and active provider locally without calling a model.
-3. **`nanobot status` looks healthy, but replies fail:** Run `nanobot agent -m "Hello!"`. If that fails, fix [Provider and Model Problems](#provider-and-model-problems) before testing the WebUI or chat apps.
-4. **CLI replies work, but the browser or chat app does not:** Start `nanobot gateway` and check [Gateway Problems](#gateway-problems), [WebUI Problems](#webui-problems), or [Chat App Problems](#chat-app-problems).
+3. **`nanobot status` looks healthy, but replies fail:** Run `nanobot agent -m "Hello!"`. If that fails, fix [Provider and Model Problems](#provider-and-model-problems) before testing the gateway or chat apps.
+4. **CLI replies work, but a chat channel does not:** Start `nanobot gateway` and check [Gateway Problems](#gateway-problems) or [Chat App Problems](#chat-app-problems).
 
 ## How to Read `nanobot status`
 
@@ -40,7 +40,6 @@ Provider B: ✓
 | `No module named nanobot` | You are using a different Python than the one where nanobot was installed—check with `python -m pip show nanobot-ai` |
 | `externally-managed-environment` | Use the official installer, `uv tool install nanobot-ai`, `pipx install nanobot-ai`, or a virtual environment (do not force a system-wide install) |
 | Installer picked the wrong Python | Set `PYTHON` first: `PYTHON=python3` on macOS/Linux or `$env:PYTHON="py"` in PowerShell |
-| WebUI build tools missing | Packaged installs already include the WebUI; build tools are only needed for frontend development |
 
 ## Config Problems
 
@@ -81,31 +80,17 @@ Compare your setup against [Providers and Models](./providers.md) or grab a work
 
 ## Gateway Problems
 
-`nanobot gateway` powers the WebUI, chat apps, automations, heartbeat, and Dream. Run `nanobot gateway --verbose` to inspect live logs.
+`nanobot gateway` powers chat channels, automations, heartbeat, and Dream. Run `nanobot gateway --verbose` to inspect live logs.
 
-Default ports: **WebUI** `http://127.0.0.1:8765` · **Gateway health** `http://127.0.0.1:18790/health`.
+Default ports: **WebSocket channel** `8765` · **Gateway health** on `18790`.
 
 | Symptom | Fix |
 |---|---|
 | Port already in use | Change `gateway.port`, `channels.websocket.port`, or pass `--port` |
-| Port `18790` shows no WebUI | Open port `8765`—`18790` is only the health endpoint |
 | Config changes ignored | Restart the gateway (`nanobot gateway restart`) |
 | Startup pauses at `Installing optional feature` | An enabled chat channel is installing its missing Python dependencies; if PyPI is slow, set `PIP_INDEX_URL` to a trusted mirror |
 | Heartbeat never runs | Keep the gateway running, add tasks under `## Active Tasks` in `<workspace>/HEARTBEAT.md`, and verify `gateway.heartbeat.enabled` is `true` |
 | Scheduled jobs missing after switching workspaces | Automations are stored per workspace—confirm you are running the intended workspace |
-
-## WebUI Problems
-
-Run `nanobot webui` to start the gateway and open your browser.
-
-| Symptom | Fix |
-|---|---|
-| Browser does not sign in | Copy the **complete login link** printed by `nanobot webui` (including everything after `#`)—the bare `http://127.0.0.1:8765` URL will not sign a new browser in |
-| Cannot open from another device on LAN | Bind WebSocket `host` to `"0.0.0.0"` and set `tokenIssueSecret` (or `token`); see [LAN Access](./webui.md#lan-access) |
-| Temporary chat disappeared after reload | Expected—temporary chats are not saved and end on reload or disconnect; use a regular topic for work you want to keep |
-| Settings stay disabled after a restart | Reload the affected browser tab |
-| `skills.sh` says `npx` is required | Install Node.js (which includes `npx`) on the gateway machine, or use SkillHub skills instead |
-| Remote browser says installs are disabled | Install optional packages or skills from a local WebUI, or explicitly enable `tools.webuiAllowRemotePackageInstall` on trusted private deployments |
 
 ## Chat App Problems
 
