@@ -91,15 +91,24 @@ ruff check nanobot tests
 
 Windows already produces a batch of environment failures around sandboxing, paths and permissions, so do not use it as the baseline. On Linux, run `pytest -q -n auto` once to establish one.
 
+## Updating
+
+A source install has two routes, pick one:
+
+```bash
+git pull && uv pip install -e ".[dev]"   # pull, then reinstall in place
+nanobot update --dev                     # same thing via the CLI's editable install
+```
+
+If you built a wheel yourself, install that wheel (`uv pip install nanobot_ai-*.whl`) instead of letting pip fetch the name from PyPI.
+
+None of these is plain `nanobot update`, which resolves `nanobot-ai` on PyPI and replaces this fork with the upstream release.
+
 ## Relation to upstream
 
 This branch does not track upstream `main`. It removes a large part of what upstream is still evolving, so `merge` produces thousands of conflicts. Take an upstream fix with `git cherry-pick <sha>`.
 
-Do not run `nanobot update`. It resolves `nanobot-ai` on PyPI and would replace this install with the upstream release. The version string carries a local segment (`0.4.2+cockpit.2`) so that cannot happen silently, and the source fallback clone points at this fork. To upgrade:
-
-```bash
-git pull && uv pip install -e ".[dev]"
-```
+Do not run plain `nanobot update`. It resolves `nanobot-ai` on PyPI and would replace this install with the upstream release. The version string carries a local segment (`0.4.2+cockpit.2`) so that cannot happen silently, and the source fallback clone points at this fork. The upgrade commands are in the previous section.
 
 Any two builds of the same version work together. Gateway and channel compatibility across versions follows the upstream convention, with no extra promise from this fork.
 

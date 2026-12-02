@@ -91,15 +91,24 @@ ruff check nanobot tests
 
 Windows 上本来就有一批跟沙箱、路径权限相关的环境失败，别拿它当判据。换到 Linux 之后先跑一次 `pytest -q -n auto` 重建基线。
 
+## 怎么更新
+
+源码安装只有两种走法，二选一：
+
+```bash
+git pull && uv pip install -e ".[dev]"   # 拉最新，再装回本地
+nanobot update --dev                      # 同一个动作，走 CLI 自带的编辑式安装
+```
+
+自己打过 wheel 的，改装新 wheel（`uv pip install nanobot_ai-*.whl`），不要让它去 PyPI 找同名包。
+
+这三种都不能用裸的 `nanobot update`——那条查 PyPI 的 `nanobot-ai`，会把这份 fork 换成上游版本。
+
 ## 和上游的关系
 
 不同步上游 `main`。这份删掉了上游还在演进的大量文件，`merge` 会撞出几千个冲突；需要上游某个修复就 `git cherry-pick <sha>`。
 
-不要运行 `nanobot update`。它查的是 PyPI 上的 `nanobot-ai`，装完你就成了上游版本。版本号带本地段（`0.4.2+cockpit.2`）就是为了让这件事显形，不会静默发生；源码路径的兜底克隆也已指回本 fork。升级用：
-
-```bash
-git pull && uv pip install -e ".[dev]"
-```
+不要运行裸的 `nanobot update`。它查的是 PyPI 上的 `nanobot-ai`，装完你就成了上游版本。版本号带本地段（`0.4.2+cockpit.2`）就是为了让这件事显形，不会静默发生；源码路径的兜底克隆也已指回本 fork。更新命令见上一节。
 
 同版本之间随意；跨版本的 gateway 与渠道兼容性沿用上游约定，不做额外保证。
 
