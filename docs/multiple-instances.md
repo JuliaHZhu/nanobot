@@ -44,7 +44,7 @@ If you prefer custom directories instead of `--home`, pass `--config` and `--wor
 
 ```bash
 nanobot onboard --config ~/bots/work/config.json --workspace ~/work-agent
-nanobot webui --config ~/bots/work/config.json --port 8766 --gateway-port 18791
+nanobot gateway --config ~/bots/work/config.json --port 18791
 ```
 
 Keep each instance's config file in its own directory and outside its workspace so sessions and runtime files stay cleanly separated.

@@ -22,7 +22,7 @@ nanobot gateway status
 nanobot gateway logs
 ```
 
-Run `nanobot webui` when you need to return to the browser; it attaches to the running gateway. Do not run a second foreground gateway for the same instance.
+Use `nanobot gateway status` and `nanobot gateway logs` to inspect the running gateway. Do not run a second foreground gateway for the same instance.
 
 For a new host, choose one setup path:
 

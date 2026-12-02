@@ -26,23 +26,15 @@ nanobot agent -m "Hello!"
 
 If that fails, fix installation, config, provider, or model setup first with [`quick-start.md`](./quick-start.md), [`providers.md`](./providers.md), and [`troubleshooting.md`](./troubleshooting.md). Chat apps require `nanobot gateway` to stay running after the channel is configured.
 
-## Recommended Setup in the WebUI
+## Recommended Setup
 
-For normal local setup, let the WebUI write and validate the channel config:
+Channel settings live under `channels` in `~/.nanobot/config.json`:
 
-1. Run `nanobot webui`.
-2. Open **Channels**.
-3. Search for the platform and open its setup panel.
-4. Follow the credential fields or QR flow. The screen tells you which platform-side token, permission, account, or URL it needs.
-5. Let nanobot install the optional channel support when prompted.
-6. Restart from the WebUI if it reports that a restart is required.
-7. Send a private test message. If the channel returns a pairing code, approve the pending request in the WebUI and send the message again.
-
-If your installed stable release does not show **Channels**, continue with the [manual setup pattern](#manual-setup-pattern) below or install current source.
-
-Optional package installation is available to a same-machine WebUI by default. Remote browser clients cannot change the Python environment unless an administrator explicitly enables that capability. Run `nanobot plugins enable <channel>` locally when the guided install is unavailable.
-
-The sections below explain what each chat platform requires and provide manual config for deployments that manage `config.json` directly.
+1. Find the platform's section below for the credentials it needs.
+2. Add the channel block and fill in the token, permission, account, or URL.
+3. Install the optional channel support with `nanobot plugins enable <channel>` when it is missing.
+4. Start or restart the gateway: `nanobot gateway --background`.
+5. Send a private test message. If the channel returns a pairing code, approve the pending request and send the message again.
 
 > [!NOTE]
 > If you are upgrading from a version where chat app SDKs were installed by default, enable the channel in the same Python environment so nanobot installs its manifest-declared dependencies:
@@ -122,17 +114,6 @@ See the [native Linear agent guide](./guides/linear-agent.md) for the complete s
 
 <details>
 <summary><b>Telegram</b></summary>
-
-**Recommended WebUI setup**
-
-1. Create a bot with `@BotFather` and copy its token.
-2. Run `nanobot webui`, then open **Channels → Telegram**.
-3. Paste the token. If the gateway cannot reach Telegram directly, set the address in **Settings → Advanced → Shared proxy**, then enable **Use proxy** in Telegram's advanced options.
-4. Save and enable Telegram, then send the bot a direct message.
-
-The configuration badge means nanobot found a saved token. The live connection check is separate, so a temporary Telegram or proxy outage does not make an existing configuration disappear. Saved tokens and proxy URLs remain masked.
-
-See the [step-by-step Telegram guide](./guides/telegram-ai-agent.md) for pairing and troubleshooting.
 
 **Manual setup**
 

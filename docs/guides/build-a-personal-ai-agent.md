@@ -19,13 +19,13 @@ Follow [Quick Start](../quick-start.md) to install nanobot using the recommended
 
 ## Minimal working example
 
-Continue in the WebUI from Quick Start. Start a new topic, select a practice folder and **Restricted** access, and ask nanobot to summarize a file there. See [Your first file task](../start-without-technical-background.md#your-first-file-task) for a complete example. Reopen the same instance with `nanobot webui` if it is not running; the launcher starts or joins its gateway.
+Continue in the terminal from Quick Start. Start chat with a practice folder as the workspace (`nanobot agent --workspace <folder>`) and ask nanobot to summarize a file there. See [Your first file task](../start-without-technical-background.md#your-first-file-task) for a complete example.
 
 ## Production notes
 
 - Choose a project folder for file work. Use [separate instances](../multiple-instances.md) when identity or long-term memory must be isolated.
 - Use `modelPresets` when you want stable names for fast, deep, local, or fallback models.
-- Keep `nanobot gateway` running for WebUI, chat apps, automations, and the WebSocket channel.
+- Keep `nanobot gateway` running for chat apps, automations, and the WebSocket channel.
 - Use the Python SDK when a Python application should call the agent.
 
 ## Security notes

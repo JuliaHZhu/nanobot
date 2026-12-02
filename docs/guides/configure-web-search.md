@@ -20,13 +20,7 @@ Web tools are enabled by default. Configure them only when you want a specific p
 
 ## Minimal working example
 
-For local interactive setup:
-
-1. Run `nanobot webui`.
-2. Open **Settings → Capabilities → Web access**.
-3. Enable web search, choose a provider, and enter its API key if required.
-4. Save and restart when prompted.
-5. Ask a question that requires current information and inspect the cited sources.
+Add the provider block below to `~/.nanobot/config.json`, set its API key, and restart the gateway (`nanobot gateway --background`). Then ask a question that requires current information and inspect the cited sources.
 
 <details>
 <summary>Manual configuration</summary>

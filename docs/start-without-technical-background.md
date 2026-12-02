@@ -20,7 +20,6 @@ This walkthrough is for people who have not used a terminal, API key, or config 
 | Provider | The AI service (or local app like Ollama) that runs the model |
 | Model ID | The exact model name your provider expects |
 | API key | A secret key that lets nanobot connect to your provider |
-| WebUI | The browser page where you chat with and configure nanobot |
 
 ## 1. Install Python
 
@@ -72,31 +71,24 @@ curl -fsSL https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.
 irm https://raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.ps1 | iex
 ```
 
-The installer sets up nanobot in its own dedicated folder and automatically opens the WebUI in your browser when finished. This first setup can take a few minutes.
+The installer sets up nanobot in its own dedicated folder. This first setup can take a few minutes.
 
 > [!TIP]
 > If your terminal says `nanobot` is not found later, reuse the full command printed at the end of the installer output. If your network or company blocks downloaded install scripts, see [Other Install Methods](./quick-start.md#other-install-methods).
 
-## 4. Configure Your Model in the WebUI
+## 4. Configure Your Model
 
-Once the WebUI opens in your browser, go to **Settings → Models**:
-
-1. Click **New preset** and give it a name (if you see **Convert to presets**, click that first).
-2. Open **Provider** and choose your provider. To add a new one, choose **Add provider**, enter your API key (or complete sign-in), and save.
-3. Pick a model from the list or paste your model ID.
-4. Click **Save**.
-
-If the browser did not open automatically after installation, run:
+Run the terminal wizard and follow its prompts:
 
 ```bash
-nanobot webui
+nanobot onboard --wizard
 ```
 
-On a server without a browser (such as over SSH), the installer opens a terminal setup wizard instead—choose **Quick Start** and follow the prompts.
+Choose your provider, paste its API key, and pick a model. The wizard writes `~/.nanobot/config.json`.
 
 ## 5. Get the First Reply
 
-If your browser still did not open automatically, copy the **entire login link** printed in the terminal (including the `#...` part at the end) and paste it into your browser's address bar. Keep that link private because it signs your browser in.
+Send a first message from the terminal:
 
 Type this in the chat box and send it:
 
@@ -108,40 +100,38 @@ Any normal reply means nanobot is set up and working. By default, nanobot only r
 
 ## 6. Add One Thing at a Time
 
-Now that nanobot replies, you can ask it in chat to guide you through your next goal—for example: *"I am using the WebUI. Help me connect Telegram and allow only my account."*
+Now that nanobot replies, ask it in chat to guide your next goal—for example: *"Help me connect Telegram and allow only my account."*
 
-You can also explore one feature at a time in the WebUI:
-
-| What you want to do | Where to go |
+| What you want to do | Where to do it |
 |---|---|
-| Change your AI model or add a provider | **Settings → Models** |
-| Connect Telegram, Discord, Slack, Feishu, WeChat, or another chat app | **Channels** (see [Chat Apps](./chat-apps.md) for platform steps) |
-| Add tools, plugins, or MCP integrations | **Apps** |
-| Set a reminder or recurring task | Ask nanobot in chat, then manage it in **Automations** |
-| Work with files on your computer | Try [Your first file task](#your-first-file-task) below |
+| Change your AI model or add a provider | `nanobot onboard --wizard`, or `~/.nanobot/config.json` |
+| Connect Telegram, Discord, Slack, Feishu, WeChat, or another chat app | the `channels` block in `~/.nanobot/config.json` (see [Chat Apps](./chat-apps.md) for platform steps) |
+| Add tools, plugins, or MCP integrations | `nanobot plugins list`, or the `mcpServers` block |
+| Set a reminder or recurring task | Ask nanobot in chat, then `nanobot cron list` |
+| Work with files on your computer | [Your first file task](#your-first-file-task) below |
 
-If a setting asks you to restart nanobot, click the **Restart** button shown in the WebUI (or run `nanobot gateway restart` in the terminal).
+If a setting asks you to restart nanobot, run `nanobot gateway restart`.
 
 ## Your First File Task
 
 1. Create a practice folder (for example `Documents/nanobot-practice`) and copy a short text file into it so your originals stay safe.
-2. Start a new topic in the WebUI, click the folder selector, pick that practice folder, and click **Confirm**. Leave access set to **Restricted** (this keeps nanobot safely inside your chosen folder so it cannot touch files elsewhere on your computer).
+2. Start chat with that folder as the workspace: `nanobot agent --workspace ~/Documents/nanobot-practice`.
 3. Send: *"Read notes.txt and write a short summary to summary.md in this folder."* (Replace `notes.txt` with your file's name.)
 
 Open your practice folder—you should see a new `summary.md` file there.
 
 > [!NOTE]
-> Choosing a workspace folder sets where nanobot reads and writes files. Attaching a file only shares that file with the chat. Also, starting a new topic or choosing a different folder does not separate long-term memory—if you need completely separate memory (for example, for different clients), see [Multiple Instances](./multiple-instances.md).
+> Choosing a workspace folder sets where nanobot reads and writes files. Attaching a file only shares that file with the chat. Also, starting a new chat or choosing a different folder does not separate long-term memory—if you need completely separate memory (for example, for different clients), see [Multiple Instances](./multiple-instances.md).
 
 ## Open nanobot Later
 
-Whenever you want to open the WebUI again, run:
+Whenever you want to chat again, run:
 
 ```bash
-nanobot webui
+nanobot agent
 ```
 
-With the official installer, nanobot stays running in the background even after you close the browser or terminal. You can check or stop it anytime with `nanobot gateway status`, `nanobot gateway restart`, or `nanobot gateway stop`.
+With the official installer, nanobot stays running in the background. You can check or stop it anytime with `nanobot gateway status`, `nanobot gateway restart`, or `nanobot gateway stop`.
 
 ## If Something Fails
 

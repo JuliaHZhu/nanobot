@@ -98,9 +98,9 @@ These settings must be updated together:
 
 Updating only the Redirect URI allows OAuth to succeed but leaves task events pointing at the old tunnel. After updating the Webhook URL, also check its **Delivery status**; a correct URL does not enable delivery by itself.
 
-## Recommended setup in the WebUI
+## Recommended setup
 
-Keep `nanobot webui` running throughout the setup.
+Keep `nanobot gateway` running throughout the setup.
 
 ### 1. Enter the public address
 
@@ -292,7 +292,7 @@ Back up the nanobot instance data directory as carefully as other credentials. D
 | `Invalid redirect_uri parameter for the application` | In the Linear app matching nanobot's Client ID, set **Redirect URIs** to the current public origin plus `/linear/oauth/callback` (or your configured OAuth path). It must match the authorization request's `redirect_uri`. Save, cancel the pending authorization in nanobot, and start **Connect Linear** again. |
 | The tunnel URL changed | Update **Public HTTPS URL** in nanobot and the Redirect URI and Webhook URL in the Linear app, then start **Connect Linear** again. |
 | Public health returns 502 | Start **Connect Linear** or enable the connected channel. Check local health first, then confirm the tunnel or proxy targets the same listener port. |
-| OAuth opens but cannot finish | Keep `nanobot webui` running. Confirm the proxy forwards `/linear/oauth/callback` to the configured listen host and port. Then start **Connect Linear** again. |
+| OAuth opens but cannot finish | Keep `nanobot gateway` running. Confirm the proxy forwards `/linear/oauth/callback` to the configured listen host and port. Then start **Connect Linear** again. |
 | OAuth finishes in Linear but nanobot keeps waiting | Keep the nanobot connection dialog open. Confirm the Redirect URI reaches the same nanobot process, and inspect gateway logs for callback or token exchange errors. |
 | A secret shows **Saved**, but no readable value | This is expected. The secret is stored on this instance and not returned to the browser. Use **Replace → Save** only when changing it. |
 | Another workspace is unavailable during authorization | Check the current app's distribution and your installation permissions in Linear. A private app only works in its own workspace. **Connect workspace** does not create a new app. |

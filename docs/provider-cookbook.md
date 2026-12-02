@@ -27,11 +27,9 @@ Match the recipe to the credential or endpoint you already have:
 
 ## How to Use a Recipe
 
-1. Install nanobot and open `nanobot webui`.
-2. Open **Settings → Models → New preset**. If **Convert to presets** appears, choose it first.
-3. Select the recipe's provider from **Provider**, or choose **Add provider** and save its credentials and endpoint.
-4. Select a model available to your account. Expand **Advanced options** if you need generation settings or an explicit request API.
-5. Save the preset and select it in the chat composer.
+1. Install nanobot, then open `~/.nanobot/config.json`.
+2. Add the preset to `modelPresets` (and the provider under `providers`); each recipe shows the exact block.
+3. Select that preset in `agents.defaults.modelPreset` or per chat session.
 6. Send `Hello!` and confirm a normal reply before connecting a chat app.
 
 For fallback recipes, create each preset first, then use **Enable preset** and arrange the order in **Settings → Models**. The first enabled preset is the primary; the others are fallbacks.

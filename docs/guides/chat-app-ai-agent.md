@@ -49,7 +49,7 @@ Check status from the terminal when you need a lower-level confirmation:
 nanobot channels status
 ```
 
-The `nanobot webui` command already runs the gateway. For a chat-only or server deployment, start it directly:
+The gateway serves every chat channel. Start it in the background:
 
 ```bash
 nanobot gateway

@@ -18,7 +18,7 @@ This guide connects nanobot to Discord so a Discord user or server channel can t
 
 ## Continue from your running instance
 
-If you are already chatting in the WebUI, keep it open and continue below. It has already started the gateway. To reopen it later, use the same installation's `nanobot webui` command; there is no need to install nanobot again.
+If the gateway is already running, keep it running and continue below. To restart it later, use the same installation's `nanobot gateway --background` command; there is no need to install nanobot again.
 
 For terminal or server setup, use the manual configuration section below. Reuse the config/home and executable from your working instance. Docker users should use the [container commands](../deployment.md#docker-compose).
 
