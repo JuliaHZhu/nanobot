@@ -3,7 +3,7 @@ name = "nanobot-ai"
 # Local version segment: this build is not a PyPI release of nanobot-ai. The
 # suffix keeps `pip install -U nanobot-ai` from silently replacing the fork with
 # upstream, and makes the origin visible in `pip list`.
-version = "0.4.2+cockpit.1"
+version = "0.4.2+cockpit.2"
 description = "A lightweight personal AI assistant framework"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.11"
@@ -149,13 +149,6 @@ include = [
     "nanobot/skills/**/*.md",
     "nanobot/skills/**/*.sh",
     "nanobot/channels/*/webui/**/*",
-    "nanobot/web/dist/**/*",
-]
-# nanobot/web/dist/ is produced by `cd webui && bun run build` and is
-# git-ignored. List it as an artifact so hatch ships it in both wheel and
-# sdist even though VCS does not track it.
-artifacts = [
-    "nanobot/web/dist/**/*",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -169,7 +162,6 @@ exclude = ["nanobot/channels/*/tests/**"]
 include = [
     "docs/**/*.md",
     "nanobot/",
-    "nanobot/web/dist/",
     "hatch_build.py",
     "README.md",
     "LICENSE",
