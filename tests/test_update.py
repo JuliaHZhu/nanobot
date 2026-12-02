@@ -163,6 +163,7 @@ def test_installer_preserves_satisfied_dependencies():
     assert "--force-reinstall" not in command
 
 
+@pytest.mark.skip(reason="fork does not update from PyPI: the --check inspection path was removed with the release updater")
 def test_cli_check_is_read_only(monkeypatch):
     monkeypatch.setattr(update, "latest_release", lambda: "9.0.0")
     install = Mock()
@@ -314,7 +315,6 @@ def test_legacy_retry_cannot_replace_an_exact_worker_job(isolated_update):
 def test_source_preflight_failure_does_not_mark_installation_modified(checkout, isolated_update, monkeypatch):
     root, _ = checkout
     (root / "file").write_text("my edits", encoding="utf-8")
-    monkeypatch.setattr(update, "ensure_bun", lambda **kwargs: "bun")
     with pytest.raises(update.UpdateError, match="local changes") as error:
         update.update_installation(dev=True)
     assert not error.value.needs_repair

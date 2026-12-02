@@ -37,10 +37,12 @@ def _run(*command):
 
 def _assert_stdlib_seed(state):
     bundled = files("ensurepip").joinpath("_bundled")
+    if not Path(bundled).is_dir():
+        bundled = Path("/usr/share/python-wheels")
     versions = {wheel.name.split("-")[0]: wheel.name.split("-")[1]
-                for wheel in bundled.iterdir() if wheel.name.endswith(".whl")}
+                for wheel in Path(bundled).iterdir() if wheel.name.endswith(".whl")}
     assert state["versions"] == versions
-    pip = bundled.joinpath(f"pip-{ensurepip.version()}-py3-none-any.whl")
+    pip = Path(bundled) / f"pip-{versions['pip']}-py3-none-any.whl"
     site = Path(state["pip"]).parent.parent
     with ZipFile(BytesIO(pip.read_bytes())) as archive:
         for member in archive.infolist():

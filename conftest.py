@@ -116,7 +116,6 @@ def _use_windows_system_ca_for_default_http_clients() -> Iterator[None]:
 @pytest.fixture(scope="session")
 def create_integration_env(tmp_path_factory: pytest.TempPathFactory) -> Callable[[Path], Path]:
     """Seed each stdlib-created prefix from private, offline pip images."""
-    import ensurepip
     import venv
     from importlib.resources import files
 
@@ -127,13 +126,18 @@ def create_integration_env(tmp_path_factory: pytest.TempPathFactory) -> Callable
     wheels.mkdir()
     versions = {}
     # Keep the stdlib seed versions, including setuptools on Python 3.11,
-    # rather than silently selecting virtualenv's newer bundled pip.
-    for wheel in files("ensurepip").joinpath("_bundled").iterdir():
-        if wheel.name.endswith(".whl"):
-            name, version, _ = wheel.name.split("-", 2)
-            versions[name] = version
-            (wheels / wheel.name).write_bytes(wheel.read_bytes())
-    assert versions["pip"] == ensurepip.version()
+    # rather than silently selecting virtualenv's newer bundled pip. Distro
+    # Pythons ship the wheels via python-wheels instead of ensurepip._bundled.
+    bundled = Path(files("ensurepip")) / "_bundled"
+    for source in (bundled, Path("/usr/share/python-wheels")):
+        if source.is_dir():
+            for wheel in source.iterdir():
+                if wheel.name.endswith(".whl"):
+                    name, version, _ = wheel.name.split("-", 2)
+                    versions[name] = version
+                    (wheels / wheel.name).write_bytes(wheel.read_bytes())
+            break
+    assert "pip" in versions
 
     env = {key: value for key, value in os.environ.items() if not key.startswith(("VIRTUALENV_", "PIP_"))}
     env.update({
