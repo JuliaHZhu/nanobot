@@ -10,13 +10,12 @@ You can ask nanobot to guide your next task using the built-in `nanobot-document
 |---|---|
 | Build a personal AI agent | [Build a personal AI agent](./build-a-personal-ai-agent.md) |
 | Run a self-hosted AI agent | [Self-hosted AI agent](./self-hosted-ai-agent.md) |
-| Connect to a remote nanobot from your local WebUI | [Connect to an existing remote nanobot](./remote-instances.md) |
 | Run a sustained goal | [Long-running AI agent](./long-running-ai-agent.md) |
 | Add long-term memory | [AI agent memory](./ai-agent-memory.md) |
 
 ## Connect a Chat App
 
-Use **Channels** in the WebUI for guided setup. These guides explain the account, bot, token, permission, and test-message steps on each platform.
+Channel setup is configured in `~/.nanobot/config.json` or through `nanobot onboard`. These guides explain the account, bot, token, permission, and test-message steps on each platform.
 
 | Goal | Guide |
 |---|---|
