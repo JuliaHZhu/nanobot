@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from hatch_build import WebUIBuildHook
+from hatch_build import DocumentationBundleHook
 
 
 def test_editable_install_refreshes_skill_documentation(tmp_path: Path) -> None:
@@ -18,7 +18,7 @@ def test_editable_install_refreshes_skill_documentation(tmp_path: Path) -> None:
     (docs / "README.md").write_text("Documentation index", encoding="utf-8")
     guide = docs / "guides" / "setup.md"
     guide.write_text("Setup instructions", encoding="utf-8")
-    hook = WebUIBuildHook(
+    hook = DocumentationBundleHook(
         str(tmp_path), {}, None, {}, "", "wheel",
         SimpleNamespace(display_info=lambda message: None),
     )
@@ -42,7 +42,7 @@ def test_editable_install_refreshes_docs_with_open_reference_directory(tmp_path:
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "README.md").write_text("Documentation index", encoding="utf-8")
-    hook = WebUIBuildHook(
+    hook = DocumentationBundleHook(
         str(tmp_path), {}, None, {}, "", "wheel",
         SimpleNamespace(display_info=lambda message: None),
     )
@@ -89,7 +89,7 @@ def test_wheel_bundles_documentation_once(tmp_path: Path, ignore_references: boo
     result = subprocess.run(
         [sys.executable, "-c", "import hatchling.build; hatchling.build.build_wheel('dist')"],
         cwd=tmp_path,
-        env={**os.environ, "NANOBOT_SKIP_WEBUI_BUILD": "1"},
+        env={**os.environ},
         capture_output=True,
         text=True,
         check=False,

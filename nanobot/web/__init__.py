@@ -1,9 +1,7 @@
-"""Embedded web UI assets.
+"""Locator for optional embedded web UI assets.
 
-The ``dist/`` subdirectory holds the production WebUI bundle served by the
-gateway. It is shipped inside the published wheel and is rebuilt automatically
-by the ``webui-build`` Hatch hook during ``python -m build``. In an editable
-source checkout, ``nanobot webui`` and ``nanobot gateway`` detect stale local
-frontend sources and can rebuild the bundle before serving it. WebUI developers
-can still use the Vite dev server at ``cd webui && bun run dev``.
+This package ships no frontend bundle: ``nanobot.channels.manager``
+probes ``dist/`` here and treats a missing directory as "no embedded
+frontend". Dropping a locally built bundle into ``dist/`` is enough for the
+gateway to serve it; nothing in this repository creates or refreshes it.
 """
