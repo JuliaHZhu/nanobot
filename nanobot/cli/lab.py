@@ -27,6 +27,118 @@ def _resolve_workspace(config: str | None, workspace: str | None) -> Path:
     return loaded.workspace_path
 
 
+def create_evidence_app(*, console: Console) -> typer.Typer:
+    evidence_app = typer.Typer(help="Read the evidence ledger, and stamp what you have verified.")
+
+    def store_of(config: str | None, workspace: str | None):
+        from nanobot.evidence import EvidenceStore
+
+        return EvidenceStore(_resolve_workspace(config, workspace))
+
+    @evidence_app.command("list")
+    def list_command(
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Every target with its tier and counts, weakest evidence first."""
+        from nanobot.evidence import aggregate_all
+
+        with store_of(config, workspace) as store:
+            readings = sorted(
+                aggregate_all(store).values(), key=lambda item: (item.tier, item.target)
+            )
+        if not readings:
+            console.print("[dim]Empty ledger.[/dim]")
+            return
+        table = Table(title="Evidence")
+        table.add_column("target")
+        table.add_column("tier")
+        table.add_column("sources", justify="right")
+        table.add_column("contra", justify="right")
+        for reading in readings:
+            label = f"{reading.tier}{' (contested)' if reading.contested else ''}"
+            table.add_row(reading.target, label, str(len(reading.support_sources)),
+                          str(len(reading.contradict_sources)))
+        console.print(table)
+
+    @evidence_app.command("show")
+    def show_command(
+        target: str = typer.Argument(...),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """The reading plus every quote behind it."""
+        from nanobot.evidence import aggregate
+
+        with store_of(config, workspace) as store:
+            reading = aggregate(store, target)
+            chain = store.get_many(list(reading.evidence_ids))
+        console.print(reading.summary())
+        if not chain:
+            console.print("[dim]No evidence cited.[/dim]")
+            return
+        for event in chain:
+            console.print(
+                f"  #{event.id}  {event.source_id}  {event.payload.get('locator', '')}\n"
+                f"      {event.quote}"
+            )
+
+    @evidence_app.command("review")
+    def review_command(
+        stale: int | None = typer.Option(None, "--stale", help="Also list evidence older than N days."),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """What needs a human stamp, and what has aged out."""
+        from nanobot.evidence.review import recheck_queue, stamp_queue
+
+        with store_of(config, workspace) as store:
+            pending = stamp_queue(store)
+            aged = recheck_queue(store, older_than_days=stale) if stale else []
+        if not pending:
+            console.print("[green]Nothing waiting for a stamp.[/green]")
+        for item in pending:
+            console.print(f"stamp?   {item.reading.summary()}")
+        for item in aged:
+            console.print(f"recheck  {item.target} (evidence {item.age_days}d old)")
+
+    @evidence_app.command("stamp")
+    def stamp_command(
+        target: str = typer.Argument(...),
+        evidence: str | None = typer.Option(None, "--evidence", help="Comma-separated ids."),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Mark a target verified as you. This is the only path to `verified`."""
+        from nanobot.evidence import aggregate
+        from nanobot.evidence.store import EvidenceError
+
+        with store_of(config, workspace) as store:
+            reading = aggregate(store, target)
+            if evidence:
+                ids = [int(part) for part in evidence.split(",") if part.strip()]
+            else:
+                ids = list(reading.evidence_ids)
+            if not ids:
+                console.print("[red]Error:[/red] this target cites no evidence; add some first")
+                raise typer.Exit(1)
+            try:
+                store.add_mark(
+                    target=target,
+                    tier="verified",
+                    evidence_ids=ids,
+                    source_kind="human",
+                    comment="stamped from the CLI",
+                )
+            except EvidenceError as exc:
+                console.print(f"[red]Error:[/red] {exc}")
+                raise typer.Exit(1) from exc
+            updated = aggregate(store, target)
+        console.print(f"[green]Verified[/green] {updated.summary()}")
+
+    return evidence_app
+
+
 def create_branch_app(*, console: Console) -> typer.Typer:
     branch_app = typer.Typer(help="Fork the evidence ledger and compare futures.")
 

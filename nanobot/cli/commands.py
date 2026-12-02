@@ -80,8 +80,14 @@ from nanobot.cli.remote import app as remote_app  # noqa: E402
 
 app.add_typer(remote_app, name="remote")
 
-from nanobot.cli.lab import create_branch_app, create_citation_app, create_strategy_app  # noqa: E402
+from nanobot.cli.lab import (  # noqa: E402
+    create_branch_app,
+    create_citation_app,
+    create_evidence_app,
+    create_strategy_app,
+)
 
+app.add_typer(create_evidence_app(console=console), name="evidence")
 app.add_typer(create_branch_app(console=console), name="branch")
 app.add_typer(create_strategy_app(console=console), name="strategy")
 app.add_typer(create_citation_app(console=console), name="citation")

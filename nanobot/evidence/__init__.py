@@ -8,6 +8,7 @@ from nanobot.evidence.tiers import (
     TIER_ORDER,
     Reading,
     aggregate,
+    aggregate_all,
     known_targets,
 )
 
@@ -21,6 +22,7 @@ __all__ = [
     "EvidenceStore",
     "Reading",
     "aggregate",
+    "aggregate_all",
     "known_targets",
     "ledger_path",
 ]
