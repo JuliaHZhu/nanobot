@@ -18,9 +18,8 @@ from nanobot.goal.command import cmd_goal
 
 def test_shipped_commands_have_complete_copy():
     root = Path(__file__).resolve().parents[2]
-    languages = {f.parent.name for f in (root / "webui/src/i18n/locales").glob("*/common.json")}
-    assert languages
     entries = catalog()
+    assert entries
     for spec in BUILTIN_COMMAND_SPECS:
         for field in ("title", "description"):
             assert f"palette.{spec.command[1:]}.{field}" in entries
@@ -29,6 +28,9 @@ def test_shipped_commands_have_complete_copy():
         keys = set(json.loads(source.read_bytes()))
         assert not seen.intersection(keys), source
         seen.update(keys)
+    # The shipped language inventory is the copy itself: every entry must carry
+    # the same language set, so a missing translation cannot hide behind the client.
+    languages = set(next(iter(entries.values())))
     for key, values in entries.items():
         assert set(values) == languages, key
         placeholders = set(re.findall(r"\{(\w+)\}", values["en"]))
