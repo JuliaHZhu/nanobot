@@ -25,8 +25,13 @@ Frontmatter `description` is the only thing the model sees before loading a skil
 Growth is bounded by construction, not by convention:
 
 - the evidence projection mounts at most 8 lines per turn (`nanobot/evidence/view.py`);
+- the rule-pack mount fills at most 10 slots per turn, five of them long-term (`nanobot/rules/packs.py`);
 - resident memory files (`AGENTS.md`, `SOUL.md`, `USER.md`, `memory/MEMORY.md`) load every turn, so a rule that belongs in conversation does not belong there;
 - a skill body loads only when the skill is selected.
+
+## Rule packs
+
+A skill compiles a day's reflection into an immutable pack at `<workspace>/rules/packs/YYYY-MM-DD.md`; bullet lines are rules, everything else is ignored. The kernel never authors a pack, it only decides which rules occupy the fixed slots: a rule that reappears in three distinct packs is promoted to the long-term slots, and the remaining slots come from the newest pack. Rules that stop surviving fall out of the mount, but the pack itself stays on disk, so nothing is lost by eviction.
 
 ## Where Dream went
 

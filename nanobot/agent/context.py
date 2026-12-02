@@ -14,6 +14,7 @@ from nanobot.agent.tools.mcp_metadata import MCPServerInfo
 from nanobot.apps.cli import utils as cli_app_utils
 from nanobot.context_sources import record_source, system_source_scope
 from nanobot.evidence.view import build_view as build_evidence_view
+from nanobot.rules.packs import build_view as build_rules_view
 from nanobot.runtime_context import (
     RUNTIME_CONTEXT_MESSAGE_META,
     RuntimeContextBlock,
@@ -127,6 +128,10 @@ class ContextBuilder:
             evidence_view = build_evidence_view(root)
             if evidence_view:
                 parts.append(evidence_view)
+
+            rules_view = build_rules_view(root)
+            if rules_view:
+                parts.append(rules_view)
 
         excluded_skills = self._excluded_skills(include_memory=include_memory, has_cron=has_cron)
         with self.skills.snapshot():
