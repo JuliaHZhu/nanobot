@@ -163,19 +163,6 @@ def test_installer_preserves_satisfied_dependencies():
     assert "--force-reinstall" not in command
 
 
-@pytest.mark.skip(reason="fork does not update from PyPI: the --check inspection path was removed with the release updater")
-def test_cli_check_is_read_only(monkeypatch):
-    monkeypatch.setattr(update, "latest_release", lambda: "9.0.0")
-    install = Mock()
-    monkeypatch.setattr(update, "update_installation", install)
-    app = typer.Typer()
-    app.command()(update_command)
-    result = CliRunner().invoke(app, ["--check"])
-    assert result.exit_code == 0
-    assert "Latest release: 9.0.0" in result.stdout
-    install.assert_not_called()
-
-
 def test_windows_launchers_are_replaced_without_overwriting_running_file(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(update.sysconfig, "get_path", lambda _: str(tmp_path))
