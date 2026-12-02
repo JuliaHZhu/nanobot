@@ -136,13 +136,18 @@ class EvidenceMarkTool(Tool):
         "type": "object",
         "properties": {
             "target": {"type": "string", "description": "Claim, term, or construct."},
+            "query": {
+                "type": "string",
+                "description": "Instead of a target: search quotes. Supports source:/locator:/id: filters.",
+            },
+            "limit": {"type": "integer"},
         },
-        "required": ["target"],
         "additionalProperties": False,
+        "anyOf": [{"required": ["target"]}, {"required": ["query"]}],
     },
 )
 class EvidenceProveTool(Tool):
-    """Recompute one target's reading and list the quotes behind it."""
+    """Recompute one target's reading, or retrieve the quotes that match a query."""
 
     def __init__(self, ctx: ToolContext | None = None) -> None:
         self._ctx = ctx
@@ -157,17 +162,32 @@ class EvidenceProveTool(Tool):
 
     @property
     def description(self) -> str:
-        return "Recompute a target's confidence and show its quotes before asserting it."
+        return (
+            "Read the ledger. With `target`: its confidence and full evidence chain. "
+            "With `query`: locally ranked quotes (BM25, deterministic), before any assertion."
+        )
 
     @classmethod
     def create(cls, ctx: ToolContext) -> "EvidenceProveTool":
         return cls(ctx)
 
     async def execute(self, **kwargs: Any) -> Any:
+        from nanobot.evidence.search import DEFAULT_LIMIT as SEARCH_LIMIT
+        from nanobot.evidence.search import EvidenceIndex
+
         request = current_request_context()
+        target = str(kwargs.get("target") or "").strip()
+        query = str(kwargs.get("query") or "").strip()
         try:
+            if query and not target:
+                index = EvidenceIndex(_workspace(self._ctx, request.workspace if request else None))
+                hits = index.search(query, limit=int(kwargs.get("limit") or SEARCH_LIMIT))
+                return json.dumps(
+                    {"query": query, "count": len(hits), "hits": [hit.as_dict() for hit in hits]},
+                    ensure_ascii=False,
+                )
             store = _store(self._ctx, request.workspace if request else None)
-            reading = aggregate(store, str(kwargs["target"]))
+            reading = aggregate(store, target)
             chain = [
                 {
                     "evidence_id": event.id,

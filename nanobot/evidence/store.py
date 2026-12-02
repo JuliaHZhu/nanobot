@@ -265,6 +265,16 @@ class EvidenceStore:
         """Every mark, in insertion order — the input to a single-pass reading."""
         return self._rows(f"SELECT {_COLUMNS} FROM events WHERE kind = ? ORDER BY id", (KIND_MARK,))
 
+    def kind_signature(self, kind: str) -> tuple[int, int]:
+        """(row count, highest id) for one kind, so caches can detect growth cheaply."""
+        with self._lock:
+            connection = self._connect()
+            row = connection.execute(
+                "SELECT COUNT(*) AS n, COALESCE(MAX(id), 0) AS m FROM events WHERE kind = ?",
+                (kind,),
+            ).fetchone()
+        return int(row["n"]), int(row["m"])
+
     def evidence_sources(self) -> dict[int, str]:
         """Evidence id to source id, loaded once so readings do not re-query."""
         sources: dict[int, str] = {}
