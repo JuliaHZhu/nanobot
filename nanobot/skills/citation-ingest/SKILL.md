@@ -1,43 +1,115 @@
 ---
 name: citation-ingest
-description: Read a paper's reference list and fill the citation export. Use when a PDF or note has a references section and the citation graph is missing its edges.
+description: Extract a PDF's reference list into citation JSONL. Use when citation rank shows no edges or a new PDF needs its refs.
 ---
 
-# Citation Ingest
+# Citation ingest — from a PDF's reference list to graph edges
 
-The citation graph only knows what you tell it. This skill turns a reference list into the JSONL that `nanobot citation ingest` reads. Extraction is judgement work — read the section, do not parse it automatically.
+The citation graph only knows what you feed it. `nanobot citation rank/fronts/structure`
+are arithmetic over stored edges, so an un-ingested PDF leaves them empty. This skill
+walks one PDF from text to edges. Extraction is judgement work: read the reference
+section, do not let a regex guess.
 
 ## When to use
 
-- A source is in the library but `nanobot citation rank` shows no `cited_by` for it.
-- `nanobot citation stale` lists a key whose references were never recorded.
-- You just added a PDF and want its backward citations in the graph before analysing fronts.
+- A PDF is in the library but `nanobot citation rank` shows it with `cited_by 0` and no out-edges.
+- `nanobot citation stale` lists a key whose `references` were never recorded.
+- You are about to run `citation fronts` / `citation structure` and the graph is empty.
 
-Do not use this to invent metadata. If a reference cannot be resolved to a DOI, record the title as a `work:` key and say so; a missing edge is better than a wrong one.
+Not for: fetching metadata from the network (`citation refresh` does that), or resolving
+a citation you have not seen printed.
 
-## Output format
+## Output contract
 
-One JSON object per line, in a file of your choosing, then run `nanobot citation ingest <file>`:
+One JSON object per line, written to a scratch file, then ingested:
 
 ```json
-{"key": "doi:10.1111/joms.12345", "title": "Bricolage", "year": 2023, "cited_by": 0, "references": ["doi:10.1000/abc", "doi:10.1000/def"]}
+{"key": "doi:10.1111/joms.12345", "title": "Bricolage and the firm", "year": 2023, "cited_by": 0, "references": ["doi:10.1000/abc", "work:3f9c2a7b1d40"]}
 ```
 
-- `key` — the citing source's canonical key. Use `doi:` when you know it; otherwise `work:` plus a short stable slug.
-- `references` — what this source cites, as keys. Unknown references may be written as `work:<title-core>`.
-- `cited_by` — leave `0`; the monthly `nanobot citation refresh` fills the real count.
+- `key` — the citing paper's key. `doi:<bare lowercase DOI>` when printed; otherwise the
+  fingerprint key from `source_key()` (see step 3). Never type a `work:` key by hand.
+- `title`, `year` — as printed. `year` is part of the fingerprint, so a wrong year forks the key.
+- `cited_by` — always `0`; `citation refresh` fills real counts.
+- `references` — one key per cited work, same key rules. `ingest` does **not** normalize
+  keys, so canonicalize before writing the line.
 
 ## Procedure
 
-1. Read the reference section only. Do not rewrite the body.
-2. For each entry, copy the DOI if printed; otherwise cut the title to its part before the first colon.
-3. Skip entries you cannot identify at all, and list them at the end of your report.
-4. Write the JSONL, run `nanobot citation ingest`, then `nanobot citation rank` to confirm the edges landed.
-5. Report: how many entries, how many unresolved, and whether the graph's indegree for the new source looks plausible.
+1. **PDF to text.** `pypdf` is already a dependency; do not install anything. Run the
+   snippet with the interpreter that runs nanobot (`python3` on POSIX).
+
+   ```bash
+   python3 - paper.pdf paper.txt <<'PY'
+   import sys
+   from pypdf import PdfReader
+   reader = PdfReader(sys.argv[1])
+   out = []
+   for i, page in enumerate(reader.pages, 1):
+       try:
+           text = page.extract_text(extraction_mode="layout")  # keeps column order
+       except TypeError:
+           text = page.extract_text()
+       out.append(f"\n=== PAGE {i} ===\n{text}")
+   open(sys.argv[2], "w", encoding="utf-8").write("".join(out))
+   PY
+   ```
+
+2. **Locate the reference section.** Search the tail pages for a heading:
+   `References`, `REFERENCES`, `Bibliography`, `Literature cited`, `参考文献`, `文献`.
+   Start after the heading and stop at the next section heading or the end. Expect:
+   running heads and page numbers interleaved, entries split across a page break,
+   two-column reading order, hyphenated words wrapped mid-line.
+
+3. **Extract entry by entry.** For each printed entry:
+   - DOI first: match `10\.\d{4,9}/\S+`, strip a trailing `.` or `,`, lowercase it, add `doi:`.
+   - No DOI: take the title core (text before the first `:`/`—`/` - `), the printed year,
+     and the first author's surname, then compute the key — never hand-write it:
+
+     ```bash
+     python3 - "Title core here" 2023 "Smith" <<'PY'
+     import sys
+     from nanobot.evidence.source_key import source_key
+     print(source_key(title=sys.argv[1], year=sys.argv[2], first_author=sys.argv[3]).value)
+     PY
+     ```
+
+   - If the first author is not printed, the key can still be computed, but say so in the
+     report: the same work seen later with an author will hash differently.
+   - Layout templates, when the paper's style is recognizable:
+     - IEEE: `[12] A. Author, B. Author, "Title," Journal Abbrev., vol. 3, no. 2, pp. 1–9, 2020.`
+     - Elsevier/APA-like: `Author, A., Author, B. (2020). Title. Journal, 3(2), 1–9.`
+     - Chinese journal: `作者. 题名. 刊名, 年, 卷(期): 页码.` (DOI often absent — expect `work:` keys.)
+
+4. **Write and ingest.** Keep the JSONL in a scratch path, then:
+
+   ```bash
+   nanobot citation ingest refs.jsonl          # add --workspace <ws> if not the default
+   ```
+
+5. **Confirm the edges landed.** `nanobot citation rank --limit 50` must now show the
+   citing source (it has out-edges, so it has a hub score), and `citation stale` should
+   no longer list it. If the graph is unchanged, the ingest went to a different workspace.
+
+6. **Report**: total entries read, lines written, entries resolved to a key, entries you
+   could not identify (list their printed titles), plus any entry whose author/year was
+   missing.
 
 ## Rules
 
-- Never fabricate a DOI. A wrong DOI silently merges two papers into one node.
-- Copy the year as printed; a wrong year forks the fingerprint key.
-- Do not deduplicate by hand — `source_key()` already normalizes casing, punctuation and subtitles.
-- If two entries look like the same paper under different names, keep both and report it; merging is a human decision.
+- Never fabricate or "correct" a DOI. A wrong DOI silently merges two papers into one node.
+- Never fill in an author or year from memory; copy what is printed, or leave it out and say so.
+- Do not deduplicate by hand — `source_key()` normalizes case, width, accents, punctuation
+  and subtitles; two spellings of one title collapse on their own.
+- Do not treat abstracts, keywords, in-text citations or the body as reference entries.
+- Do not drop unparsable entries. They go in the report so a human can fix them; a missing
+  edge is better than a wrong one, but a silent one is worst.
+
+## Self-check
+
+- [ ] Hand-count of entries equals JSONL line count (spot-check one page boundary).
+- [ ] Every `key` and every `references[]` entry starts with `doi:` or `work:`; no blanks.
+- [ ] `ingest` printed `Ingested N source(s)` with N equal to the line count, and no `Skipped` line.
+- [ ] `citation rank --limit 50` shows the new source; `citation stale` no longer lists it.
+- [ ] Three random entries re-read against the PDF page match title/year/DOI exactly.
+- [ ] Unresolved list is in the report, or explicitly reported as empty.
