@@ -1,57 +1,51 @@
-# nanobot · 组织行为学科研特化版
+# nanobot · 科研驾驶舱
 
-把通用 agent 框架裁成一台**科研驾驶舱**：只服务组织行为学的构念、量表、文献与证据，不为演示、不为通用助手。
+[English](README.en.md) | 中文
 
-基于 [HKUDS/nanobot](https://github.com/HKUDS/nanobot)（MIT），起点 `93f878f`。
+从 [HKUDS/nanobot](https://github.com/HKUDS/nanobot)（MIT，起点 `93f878f`）改出来的个人分支。它只做一件事：把组织行为学的构念、量表、文献和证据放在一套能查、能追、能盖章的流程里。通用助手、演示项目、多场景工具箱都不是它的目标。
 
-## 为什么改
+## 它解决什么
 
-通用的 agent 框架默认三件事，而这三件事在科研里都是负债：
+通用 agent 框架有三处默认设计，搬进科研都变成麻烦。
 
-| 默认做法 | 问题 | 本版的做法 |
-|---|---|---|
-| 记忆靠模型总结后**原地改写** | 摘要会盖掉原文；改错的结论无法追溯 | 只追加的证据账本，结论是**现算的读数** |
-| 置信是「记住 / 没记住」 | 科研的常态是「证据在攒，尚未定论」 | 四档堆叠置信：`speculative → suggestive → provisional → verified` |
-| 什么都要模型判断 | 找原文、判重、排序都是确定性问题 | **能本地算的本地算**，模型只拿到过滤后的几条 |
+记忆交给模型总结以后原地改写，摘要会盖掉原文，改错的结论也没法追溯。这里换成只追加的账本：原文逐条留着，结论每次重算。
 
-三条公理：**真相只追加，视图可重算，`verified` 只能由人盖。**
+置信只有“记住”和“没记住”两档。科研的常态是证据在攒、尚未定论。这里分四档，`speculative → suggestive → provisional → verified`。
 
-## 与上游的差异
+找原文、判重、排序本来是确定性的活，丢给模型只是浪费判断力。这里能本地算的本地算，模型只拿到过滤后的几行。
 
-**删掉的（约 29 万行）**
+三条规矩撑着整套东西：真相只追加，视图可重算，`verified` 只有人能盖。
 
-- 原生 TUI（Bun 全屏终端）与桌面外壳
-- WebUI（React/Vite 前端 17.8 万行 + 服务端 2.3 万行）
-- 发布机器（PyPI 签名、原生 wheel、CI 范围判定、5 个 workflow）
+## 装上跑起来
 
-**新增的（约 5 千行）**
-
-| 部件 | 作用 | 存在哪里 |
-|---|---|---|
-| 证据账本 | 原文引用 + 四档置信 + 待盖章/待复核队列 | `<workspace>/evidence/evidence.sqlite3` |
-| 本地检索 | 倒排 + BM25，中文按二元组，字段过滤 | 同上，内存索引 |
-| 规则包 | 每日一包，挂载**硬上限 10 席**，存活晋升 | `<workspace>/rules/packs/YYYY-MM-DD.md` |
-| 技能检索 | 按任务/名字/章节找 skill，可按章读厚 skill | 读 `<workspace>/skills/` |
-| 分支复盘 | 在某个事件处 fork，两个未来并排比读数，**永不合并** | `<workspace>/branches/<name>/` |
-| 策略战绩 | 追加式胜负记录，用 Wilson 下界排序 | `<workspace>/strategies/strategies.sqlite3` |
-| 引文图 | PageRank / HITS / 共被引 / 结构状态（混沌是状态） | `<workspace>/citations/citations.sqlite3` |
-| 技能调用回显 | 每轮结束显示用了哪个 skill，或 `none` | 终端 |
-
-## 快速开始（Ubuntu）
+Ubuntu：
 
 ```bash
 git clone https://github.com/JuliaHZhu/nanobot.git
 cd nanobot
 uv venv && uv pip install -e ".[dev]"
 
-nanobot onboard --wizard      # 或手改 ~/.nanobot/config.json
-nanobot agent                 # 终端对话
-nanobot gateway               # 后台常驻（飞书等渠道 + cron）
+nanobot onboard --wizard      # 或者手改 ~/.nanobot/config.json
+nanobot agent                 # 终端里对话
+nanobot gateway               # 后台常驻：飞书等渠道 + cron
 ```
 
-不需要 bun、node、Rust 工具链——前端和 TUI 已经删掉。
+不需要 bun、node 或 Rust 工具链。浏览器前端、桌面外壳和原生 TUI 都已移除，WebSocket 渠道本身还在，只是没有网页界面。
 
-## 命令地图
+## 里面有什么
+
+| 部件 | 做什么 | 存在哪 |
+|---|---|---|
+| 证据账本 | 原文引用 + 四档置信 + 待盖章、待复核队列 | `<workspace>/evidence/evidence.sqlite3` |
+| 本地检索 | 倒排 + BM25，中文按二元组切，支持字段过滤 | 同上，内存索引 |
+| 规则包 | 每日一包，最多挂 10 席，按存活情况晋升 | `<workspace>/rules/packs/YYYY-MM-DD.md` |
+| 分支复盘 | 在某条事件上分叉，两个未来并排比读数，永不合并 | `<workspace>/branches/<name>/` |
+| 策略战绩 | 追加式胜负记录，按 Wilson 下界排序 | `<workspace>/strategies/strategies.sqlite3` |
+| 引文图 | PageRank、HITS、共被引、结构状态 | `<workspace>/citations/citations.sqlite3` |
+| 技能检索 | 按任务、名字或章节找 skill，厚的 skill 可以按章读 | `<workspace>/skills/` |
+| 技能回显 | 每轮结束显示用了哪个 skill，没用就写 `none` | 终端 |
+
+## 命令
 
 ```bash
 # 对话
@@ -59,30 +53,33 @@ nanobot agent                       # 终端
 nanobot gateway                     # 常驻渠道
 
 # 证据
-nanobot evidence list                # 所有目标 + 档位 + 计数
-nanobot evidence show <target>       # 自证报告：档位 + 逐条原文
-nanobot evidence review [--stale 90] # 待盖章 / 待复核
-nanobot evidence stamp <target>      # 你盖章 → verified（唯一入口）
-# 分支 / 策略 / 引文
-nanobot branch fork <name> [--at N]
+nanobot evidence list                # 所有目标、档位、计数
+nanobot evidence show <target>       # 自证报告：档位加逐条原文
+nanobot evidence review --stale 90   # 待盖章、待复核
+nanobot evidence stamp <target>      # 你盖章之后才是 verified
+
+# 分支、策略、引文
+nanobot branch fork <name> --at N
 nanobot branch compare <target>
-nanobot strategy record <名> -o win|loss -c "一句话"
-nanobot strategy list               # 按证据排序，不是胜率
+nanobot strategy record <名字> -o win --context "一句话"
+nanobot strategy list               # 按证据排序，不看胜率
 nanobot strategy avoid              # 沉淀下来的禁区
 nanobot citation ingest export.jsonl
-nanobot citation rank               # 谁是奠基作、谁是综述
-nanobot citation fronts             # 共被引：一起被读的文献
-nanobot citation structure          # 有学派 / 在形成 / 还是混沌
-nanobot citation refresh            # 按月跑一次，别更勤
+nanobot citation rank               # 奠基作与综述
+nanobot citation fronts             # 共被引：常被一起读的文献
+nanobot citation structure          # 有学派、正在形成，还是混沌
+nanobot citation refresh            # 一个月跑一次就够
 ```
 
-## 设计约束（不是建议，是硬限制）
+## 硬限制
 
-- 每轮挂载：证据 **≤ 8 行**、规则 **≤ 10 席**（单行 ≤ 200 字符）、技能索引每个 **≤ 120 字符**
-- 账本**只追加**：SQLite 触发器让 `UPDATE`/`DELETE` 直接报错
-- 证据必须是**原文 + 定位**；没有引文就不能标
-- `verified` 非人不可写；AI 攒出的读数 **90 天进复核队列**
-- 分支不合并；策略保留原始胜负记录，不覆盖
+这些是写死的，不是建议。
+
+- 每轮挂载的证据不超过 8 行，规则不超过 10 席（单行 200 字符内），技能索引每个 120 字符内
+- 账本只追加：SQLite 触发器让 `UPDATE` 和 `DELETE` 直接报错
+- 证据必须带原文和定位，没有引文就不能标
+- `verified` 非人不可写，AI 攒出的读数 90 天后自动进复核队列
+- 分支不合并，策略保留原始胜负记录，不覆盖
 
 ## 验证
 
@@ -92,22 +89,22 @@ pytest tests/rules tests/agent/test_skill_search.py tests/cli/test_lab_commands.
 ruff check nanobot tests
 ```
 
-全量基线在 Windows 上天然有约 400 个环境相关失败（沙箱、路径、权限），**不要拿它当判据**；到 Linux 后先跑一次 `pytest -q -n auto` 重建基线。
+Windows 上本来就有一批跟沙箱、路径权限相关的环境失败，别拿它当判据。换到 Linux 之后先跑一次 `pytest -q -n auto` 重建基线。
 
-## 与上游的关系
+## 和上游的关系
 
-不同步上游 `main`：本版删除了上游仍在演进的大量文件，`merge` 会产生几千个冲突。需要上游某个修复时用 `git cherry-pick <sha>`。
+不同步上游 `main`。这份删掉了上游还在演进的大量文件，`merge` 会撞出几千个冲突；需要上游某个修复就 `git cherry-pick <sha>`。
 
-**不要运行 `nanobot update`。** 它查的是 PyPI 上的 `nanobot-ai`，那会把你这份装成上游版本。本版版本号带本地段（`0.4.2+cockpit.2`），就是为了让这件事显形而不会静默发生。源码路径的兜底克隆已指回本 fork（`_SOURCE_URL`），即使回落到源码安装也不会拉上游。要升级，`git pull` 后在源码目录重装：
+不要运行 `nanobot update`。它查的是 PyPI 上的 `nanobot-ai`，装完你就成了上游版本。版本号带本地段（`0.4.2+cockpit.2`）就是为了让这件事显形，不会静默发生；源码路径的兜底克隆也已指回本 fork。升级用：
 
 ```bash
 git pull && uv pip install -e ".[dev]"
 ```
 
-同版本内可用；跨版本的 gateway/渠道兼容性不做保证（沿用上游约定）。
+同版本之间随意；跨版本的 gateway 与渠道兼容性沿用上游约定，不做额外保证。
 
-## 免责
+## 授权
 
-这是一个个人改造分支，不是 HKUDS 的官方版本，也不接受对其行为的兼容性承诺。原项目的文档、渠道与 provider 支持见 [docs/](docs/)。
+个人改造分支，不是 HKUDS 的官方版本，也不对行为做兼容承诺。原项目的文档、渠道与 provider 支持看 [docs/](docs/)。
 
 MIT License，见 [LICENSE](LICENSE)。
