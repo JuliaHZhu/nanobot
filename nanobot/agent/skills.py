@@ -26,6 +26,39 @@ from nanobot.runtime_context import RuntimeContextBlock
 
 _SKILL_REFERENCE = re.compile(r"(?<![\w$])\$([A-Za-z0-9_-]+)")
 
+# The skills index loads on every turn, so each entry is a trigger, not prose.
+# Descriptions are written trigger-first; the rest is read from the skill itself.
+SKILL_SUMMARY_DESC_CHARS = 120
+
+
+_TRIGGER_MARKERS = ("当用户说", "触发词", "触发：", "uses when", "use when", "when the user")
+
+
+def _short_description(description: str, *, limit: int = SKILL_SUMMARY_DESC_CHARS) -> str:
+    """Bound a description to one line without dropping what triggers it.
+
+    Descriptions are written purpose-first, then the phrases that should select
+    them, then what they do not cover. A plain tail cut removes the middle — which
+    is exactly the trigger — so the head is shortened first and the trigger
+    sentence is kept in place.
+    """
+    text = " ".join(description.split())
+    if len(text) <= limit:
+        return text
+
+    trigger_at = min(
+        (index for marker in _TRIGGER_MARKERS if (index := text.lower().find(marker)) >= 0),
+        default=-1,
+    )
+    head_budget = max(limit // 3, 20)
+    head = text[:head_budget].rstrip()
+    if trigger_at > 0:
+        trigger_budget = max(limit - len(head) - 1, 20)
+        return f"{head}…{text[trigger_at: trigger_at + trigger_budget].rstrip()}"
+
+    tail_budget = max(limit - head_budget - 1, 1)
+    return f"{head}…{text[-tail_budget:].lstrip()}"
+
 
 @dataclass
 class _SkillSnapshot:
@@ -308,9 +341,14 @@ class SkillsLoader:
             for entry in entries:
                 skill_name = entry["name"]
                 record_source(Path(entry["path"]), "", loaded=False)
-                desc = self.get_skill_description(skill_name)
+                desc = _short_description(self.get_skill_description(skill_name))
                 relative_path = Path(entry["path"]).relative_to(root).as_posix()
-                lines.append(f"- **{skill_name}** — {desc}  `{relative_path}`")
+                # `skills/<name>/SKILL.md` is derivable from the name for workspace
+                # skills; builtin and plugin skills need their real root spelled out.
+                if source == "workspace" and relative_path == f"{skill_name}/SKILL.md":
+                    lines.append(f"- **{skill_name}** — {desc}")
+                else:
+                    lines.append(f"- **{skill_name}** — {desc}  `{relative_path}`")
             sections.append("\n".join(lines))
         return "\n\n".join(sections)
 

@@ -315,7 +315,10 @@ def test_build_skills_summary_keeps_builtin_root_absolute_in_agent_workspace(tmp
     assert str(workspace_path) not in summary
     assert str(builtin_path) not in summary
     assert summary.count("(`skills`)") == 1
-    assert "`alpha/SKILL.md`" in summary
+    # Workspace skills are addressed as skills/<name>/SKILL.md, so the per-line path
+    # is derivable; builtin skills keep it because their root is elsewhere.
+    assert "`alpha/SKILL.md`" not in summary
+    assert "- **alpha** — alpha" in summary
     assert "`beta/SKILL.md`" in summary
 
 
