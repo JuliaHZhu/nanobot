@@ -98,7 +98,7 @@ ruff check nanobot tests
 
 不同步上游 `main`：本版删除了上游仍在演进的大量文件，`merge` 会产生几千个冲突。需要上游某个修复时用 `git cherry-pick <sha>`。
 
-**不要运行 `nanobot update`。** 它查的是 PyPI 上的 `nanobot-ai`，那会把你这份装成上游版本。本版版本号带本地段（`0.4.2+cockpit.1`），就是为了让这件事显形而不会静默发生。要升级，`git pull` 后在源码目录重装：
+**不要运行 `nanobot update`。** 它查的是 PyPI 上的 `nanobot-ai`，那会把你这份装成上游版本。本版版本号带本地段（`0.4.2+cockpit.2`），就是为了让这件事显形而不会静默发生。源码路径的兜底克隆已指回本 fork（`_SOURCE_URL`），即使回落到源码安装也不会拉上游。要升级，`git pull` 后在源码目录重装：
 
 ```bash
 git pull && uv pip install -e ".[dev]"

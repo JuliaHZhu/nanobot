@@ -27,7 +27,7 @@ from nanobot.installation_lock import (
 )
 from nanobot.installation_receipt import application_package_blocked_reason
 
-_SOURCE_URL = "https://github.com/HKUDS/nanobot.git"
+_SOURCE_URL = "https://github.com/JuliaHZhu/nanobot.git"
 
 
 class UpdateError(RuntimeError):
