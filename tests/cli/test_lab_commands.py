@@ -8,7 +8,7 @@ import pytest
 from rich.console import Console
 from typer.testing import CliRunner
 
-from nanobot.cli.lab import create_branch_app, create_strategy_app
+from nanobot.cli.lab import create_branch_app, create_citation_app, create_strategy_app
 from nanobot.evidence import EvidenceStore
 
 runner = CliRunner()
@@ -102,3 +102,51 @@ def test_branch_fork_refuses_duplicates(workspace: Path, branch_cli) -> None:
 
     assert again.exit_code == 1
     assert "already exists" in again.stdout
+
+
+@pytest.fixture()
+def citation_cli() -> object:
+    return create_citation_app(console=Console(width=200))
+
+
+def test_citation_ingest_then_rank(workspace: Path, citation_cli, tmp_path: Path) -> None:
+    export = tmp_path / "export.jsonl"
+    export.write_text(
+        "\n".join(
+            [
+                '{"key": "doi:10.1/a", "title": "Seminal", "year": 1990}',
+                '{"key": "doi:10.1/c", "title": "Review", "year": 2020, "references": ["doi:10.1/a"]}',
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    ingested = runner.invoke(
+        citation_cli, ["ingest", str(export), "--workspace", str(workspace)]
+    )
+    assert ingested.exit_code == 0, ingested.stdout
+
+    ranked = runner.invoke(citation_cli, ["rank", "--workspace", str(workspace)])
+    assert ranked.exit_code == 0, ranked.stdout
+    assert "doi:10.1/a" in ranked.stdout
+
+
+def test_citation_fronts_lists_co_citation(workspace: Path, citation_cli, tmp_path: Path) -> None:
+    export = tmp_path / "export.jsonl"
+    export.write_text(
+        "\n".join(
+            [
+                '{"key": "a"}',
+                '{"key": "b"}',
+                '{"key": "c", "references": ["a", "b"]}',
+                '{"key": "d", "references": ["a", "b"]}',
+            ]
+        ),
+        encoding="utf-8",
+    )
+    runner.invoke(citation_cli, ["ingest", str(export), "--workspace", str(workspace)])
+
+    fronts = runner.invoke(citation_cli, ["fronts", "--workspace", str(workspace)])
+
+    assert fronts.exit_code == 0
+    assert "a" in fronts.stdout and "b" in fronts.stdout

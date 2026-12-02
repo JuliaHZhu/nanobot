@@ -80,10 +80,11 @@ from nanobot.cli.remote import app as remote_app  # noqa: E402
 
 app.add_typer(remote_app, name="remote")
 
-from nanobot.cli.lab import create_branch_app, create_strategy_app  # noqa: E402
+from nanobot.cli.lab import create_branch_app, create_citation_app, create_strategy_app  # noqa: E402
 
 app.add_typer(create_branch_app(console=console), name="branch")
 app.add_typer(create_strategy_app(console=console), name="strategy")
+app.add_typer(create_citation_app(console=console), name="citation")
 
 def version_callback(value: bool):
     if value:

@@ -120,6 +120,123 @@ def create_branch_app(*, console: Console) -> typer.Typer:
     return branch_app
 
 
+def create_citation_app(*, console: Console) -> typer.Typer:
+    citation_app = typer.Typer(help="Local citation graph: ingest, rank, refresh monthly.")
+
+    def store_of(config: str | None, workspace: str | None):
+        from nanobot.citation import CitationStore
+
+        return CitationStore(_resolve_workspace(config, workspace))
+
+    @citation_app.command("ingest")
+    def ingest_command(
+        path: str = typer.Argument(..., help="JSONL export: one record per line."),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Load an offline export into the graph (no network)."""
+        import json
+
+        from nanobot.citation import ingest_records
+
+        source = Path(path).expanduser()
+        if not source.is_file():
+            console.print(f"[red]Error:[/red] no such file: {source}")
+            raise typer.Exit(1)
+        records = []
+        for line in source.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line:
+                try:
+                    records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        with store_of(config, workspace) as store:
+            count = ingest_records(store, records)
+        console.print(f"[green]Ingested[/green] {count} source(s) from {source.name}")
+
+    @citation_app.command("rank")
+    def rank_command(
+        limit: int = typer.Option(20, "--limit", "-n"),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Authority ranking (PageRank + HITS) over the local graph."""
+        from nanobot.citation import ranks
+
+        with store_of(config, workspace) as store:
+            rows = ranks(store.graph(), limit=limit)
+        if not rows:
+            console.print("[dim]Empty graph. Use `nanobot citation ingest`.[/dim]")
+            return
+        table = Table(title="Citation graph")
+        table.add_column("key")
+        table.add_column("pagerank", justify="right")
+        table.add_column("authority", justify="right")
+        table.add_column("hub", justify="right")
+        table.add_column("cited by", justify="right")
+        for row in rows:
+            table.add_row(
+                str(row["key"]),
+                f"{row['pagerank']:.4f}",
+                f"{row['authority']:.4f}",
+                f"{row['hub']:.4f}",
+                str(row["cited_by"]),
+            )
+        console.print(table)
+
+    @citation_app.command("fronts")
+    def fronts_command(
+        minimum: int = typer.Option(2, "--min", help="Minimum co-citations."),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Works that are read together — the local research-front signal."""
+        from nanobot.citation import co_citation
+
+        with store_of(config, workspace) as store:
+            pairs = co_citation(store.graph(), minimum=minimum)
+        if not pairs:
+            console.print("[dim]No co-citation pairs at this threshold.[/dim]")
+            return
+        for left, right, count in pairs[:20]:
+            console.print(f"{count:3}  {left}  +  {right}")
+
+    @citation_app.command("stale")
+    def stale_command(
+        max_age_days: int = typer.Option(30, "--max-age"),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Sources whose metadata is older than the refresh window."""
+        with store_of(config, workspace) as store:
+            stale = store.stale(max_age_days=max_age_days)
+        if not stale:
+            console.print("[green]Everything is current.[/green]")
+            return
+        for row in stale[:50]:
+            console.print(f"{row.fetched_at[:10]}  {row.key}")
+
+    @citation_app.command("refresh")
+    def refresh_command(
+        max_age_days: int = typer.Option(30, "--max-age"),
+        limit: int = typer.Option(50, "--limit", "-n"),
+        config: str | None = typer.Option(None, "--config", "-c"),
+        workspace: str | None = typer.Option(None, "--workspace", "-w"),
+    ) -> None:
+        """Fetch stale metadata from OpenAlex. Run this monthly, not per turn."""
+        from nanobot.citation import refresh
+
+        with store_of(config, workspace) as store:
+            result = refresh(store, max_age_days=max_age_days, limit=limit)
+        console.print(
+            f"refreshed {result.refreshed}, failed {result.failed}, "
+            f"remaining {result.remaining}"
+        )
+
+    return citation_app
+
+
 def create_strategy_app(*, console: Console) -> typer.Typer:
     strategy_app = typer.Typer(help="Record what worked, and rank strategies by evidence.")
 
