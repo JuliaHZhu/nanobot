@@ -133,6 +133,10 @@ class EvidenceIndex:
         return self._postings
 
     def search(self, query: str, *, limit: int = DEFAULT_LIMIT) -> list[Hit]:
+        # An empty query is not "everything": returning the whole ledger would let
+        # a blank tool call masquerade as a real search.
+        if not query.strip():
+            return []
         documents = self.documents
         if not documents or limit <= 0:
             return []

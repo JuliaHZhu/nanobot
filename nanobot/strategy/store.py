@@ -1,4 +1,4 @@
-"""Strategy effectiveness: an append-only record of what worked.
+﻿"""Strategy effectiveness: an append-only record of what worked.
 
 A strategy is a procedure (often a skill) plus a record of what happened when it
 was used. That record is append-only for the same reason the evidence ledger is:
@@ -7,7 +7,7 @@ a strategy that failed must not be quietly rewritten into one that worked.
 Ranking uses the **Wilson lower bound** rather than the raw win rate. A raw rate
 treats 2/2 and 90/100 as comparable, which is exactly the mistake a research log
 should not make: two lucky tries must not outrank a hundred honest ones. The
-lower bound also makes decisions mechanical — `pick`, `neutral`, `avoid` — so the
+lower bound also makes decisions mechanical 鈥?`pick`, `neutral`, `avoid` 鈥?so the
 verdict does not depend on the model's mood.
 
 Everything here is local and deterministic; nothing calls a model.
@@ -136,7 +136,11 @@ class StrategyStore:
             )
             connection.row_factory = sqlite3.Row
             connection.executescript(_SCHEMA)
-            connection.execute("PRAGMA journal_mode=WAL")
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.OperationalError:
+                # A concurrent process may hold the lock; the default journal is fine.
+                pass
             self._connection = connection
             return connection
 
@@ -213,5 +217,5 @@ class StrategyStore:
         return scored
 
     def avoided(self) -> list[Effectiveness]:
-        """Strategies whose record says stop — the accumulated '禁区'."""
+        """Strategies whose record says stop 鈥?the accumulated '绂佸尯'."""
         return [item for item in self.ranking() if item.verdict == "avoid"]

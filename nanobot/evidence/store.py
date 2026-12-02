@@ -108,8 +108,14 @@ class EvidenceStore:
             )
             connection.row_factory = sqlite3.Row
             connection.executescript(_SCHEMA)
-            connection.execute("PRAGMA journal_mode=WAL")
-            connection.execute("PRAGMA synchronous=NORMAL")
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+                connection.execute("PRAGMA synchronous=NORMAL")
+            except sqlite3.OperationalError:
+                # Another process (gateway or CLI) can hold the lock while the
+                # journal mode is switched. WAL is an optimisation, not a
+                # requirement, so keep working on the default journal.
+                pass
             self._connection = connection
             return connection
 

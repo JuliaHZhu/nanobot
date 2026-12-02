@@ -1,10 +1,10 @@
-"""A local citation graph: nodes are canonical source keys, edges are "cites".
+﻿"""A local citation graph: nodes are canonical source keys, edges are "cites".
 
 The graph is refreshed monthly rather than continuously, because bibliographic
 metadata changes on the order of months and a fresh crawl buys nothing. Two
 consequences shape the design:
 
-* the graph is **local** — fetching happens in one bulk step, and every analysis
+* the graph is **local** 鈥?fetching happens in one bulk step, and every analysis
   afterwards is deterministic arithmetic with no network;
 * every node records **when it was fetched**, so "which keys are stale?" is a
   query rather than a guess.
@@ -71,7 +71,11 @@ class CitationStore:
             )
             connection.row_factory = sqlite3.Row
             connection.executescript(_SCHEMA)
-            connection.execute("PRAGMA journal_mode=WAL")
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.OperationalError:
+                # A concurrent process may hold the lock; the default journal is fine.
+                pass
             self._connection = connection
             return connection
 
