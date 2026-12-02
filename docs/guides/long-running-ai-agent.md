@@ -58,7 +58,6 @@ Use the same `--config` and explicit `--workspace` selectors as your instance. I
 ## Related nanobot docs
 
 - [Automations](../automations.md)
-- [WebUI Automations](../webui.md#automations)
 - [Chat Commands](../chat-commands.md)
 - [Memory](../memory.md)
 - [Deployment](../deployment.md)

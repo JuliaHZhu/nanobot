@@ -89,4 +89,3 @@ Ask a question that requires current information and inspect the tool activity i
 
 - [Configuration: Web Tools](../configuration.md#web-tools)
 - [Security](../configuration.md#security)
-- [WebUI](../webui.md)

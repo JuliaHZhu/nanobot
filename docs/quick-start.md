@@ -129,7 +129,6 @@ Or read the guides yourself—add one capability and test it before moving on:
 
 | Goal | Recommended path |
 |---|---|
-| Learn topics, workspaces, tools, and access modes | [WebUI guide](./webui.md) |
 | Connect a chat app | Open **Channels**, then check [Chat Apps](./chat-apps.md) for platform steps |
 | Change or add a model | Open **Settings → Models** or browse the [Provider Cookbook](./provider-cookbook.md) |
 | Add web search, voice, or image generation | Open **Settings → Capabilities** (see [Configuration](./configuration.md) for advanced options) |

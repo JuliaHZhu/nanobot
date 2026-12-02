@@ -45,6 +45,5 @@ Continue in the WebUI from Quick Start. Start a new topic, select a practice fol
 
 - [Quick Start](../quick-start.md)
 - [Concepts](../concepts.md)
-- [WebUI](../webui.md)
 - [Configuration](../configuration.md)
 - [Troubleshooting](../troubleshooting.md)

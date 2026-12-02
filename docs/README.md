@@ -14,7 +14,7 @@ When a setting is available in the WebUI, follow the graphical steps first. Expa
 | Terminals, Python, or API keys are new to you | [Start Without Technical Background](./start-without-technical-background.md) | You send `Hello!` in your browser and get a reply |
 | You are comfortable running terminal commands | [Install and Quick Start](./quick-start.md) | `nanobot status` passes and you get a reply in the WebUI or terminal |
 | nanobot will not start | [Installation Problems](./troubleshooting.md#installation-problems) | nanobot starts, or you know what to fix next |
-| nanobot opens, but does not reply | [Provider & Model](./troubleshooting.md#provider-and-model-problems), [WebUI](./troubleshooting.md#webui-problems), or [Chat Apps](./troubleshooting.md#chat-app-problems) | You get a reply or a clear next step |
+| nanobot opens, but does not reply | [Provider & Model](./troubleshooting.md#provider-and-model-problems) or [Chat Apps](./troubleshooting.md#chat-app-problems) | You get a reply or a clear next step |
 
 The fastest first-run path:
 
@@ -33,12 +33,10 @@ Once nanobot replies, you can ask it directly in chat to help configure your nex
 
 | Goal | Guide |
 |---|---|
-| Learn the browser workbench | [WebUI](./webui.md) |
 | Connect Telegram, Discord, Slack, Feishu, WeChat, Email, or another chat app | [Chat Apps](./chat-apps.md) |
 | Set up a hosted, OAuth, company, or local model | [Provider Cookbook](./provider-cookbook.md) |
 | Add model fallbacks | [Configure Model Fallback](./guides/configure-model-fallback.md) |
 | Enable web search | [Configure Web Search](./guides/configure-web-search.md) |
-| Manage Agent Plugins, CLI Apps, or MCP integrations | [WebUI Apps](./webui.md#apps) |
 | Add an MCP tool server | [Configure MCP Tools](./guides/configure-mcp-tools.md) |
 | Generate images | [Image Generation](./image-generation.md) |
 | Schedule recurring tasks or local triggers | [Automations](./automations.md) |
@@ -59,7 +57,6 @@ For shorter, outcome-focused walkthroughs, browse the [task guide index](./guide
 | Plain-language overview of how nanobot works | [Concepts](./concepts.md) |
 | Provider and model matching | [Providers and Models](./providers.md) |
 | Diagnose setup or runtime problems | [Troubleshooting](./troubleshooting.md) |
-| Older development highlights | [Release Archive](./release-archive.md) |
 
 ## Reference
 
@@ -86,7 +83,6 @@ You do not need these pages to install or use nanobot.
 | Understand source ownership and runtime flow | [Architecture](./architecture.md) |
 | Set up a development environment | [Development](./development.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Add a channel package | [Channel Package Guide](./channel-package-guide.md) |
-| Build the WebUI source | [WebUI Development](../webui/README.md) |
 | Change update APIs or execution | [Update protocol](./update-protocol.md) |
 | Prepare and publish a release | [Release checklist](./releasing.md) |
 

@@ -115,7 +115,6 @@ Keep these behaviors in mind when relying on automations:
 
 ## Related Docs
 
-- [WebUI Automations](./webui.md#automations)
 - [In-Chat Commands: Local Triggers](./chat-commands.md#local-triggers)
 - [CLI Reference: Local Triggers](./cli-reference.md#local-triggers)
 - [Configuration: Heartbeat](./configuration.md#gateway-heartbeat)

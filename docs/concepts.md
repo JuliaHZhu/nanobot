@@ -112,7 +112,7 @@ You can extend nanobot from the **Apps** and **Skills** pages in the WebUI:
 | MCP server | External tools exposed to the agent over Model Context Protocol |
 | CLI App | A local command-line tool adapter managed from **Apps** |
 
-See [WebUI Apps](./webui.md#apps) and [Skills](./webui.md#skills) to manage them.
+Manage them from the terminal with `nanobot plugins list`.
 
 ## Tools and Safety
 
@@ -130,9 +130,6 @@ nanobot can delegate parts of a complex request to subagents while staying respo
 - `/stop` stops the current session and its subagents without affecting other sessions (it does not undo file changes already made).
 - Subagents belong to their parent conversation: deleting that conversation stops and removes them, and forking does not copy them.
 - If the gateway restarts while a subtask is running, unfinished subtasks are marked interrupted with any partial results saved; ask nanobot to start a new task if you want to continue.
-- Subagents are not available in WebUI temporary chats.
-
-See [Delegated work](./webui.md#delegated-work) for viewing subtasks in the WebUI.
 
 ## Automations and Background Jobs
 
@@ -149,7 +146,6 @@ See [Automations](./automations.md) for the full guide.
 | Need | Read |
 |---|---|
 | First working install | [Install and Quick Start](./quick-start.md) |
-| Browser workbench | [WebUI](./webui.md) |
 | Provider and model setup | [Providers and Models](./providers.md) |
 | Chat app setup | [Chat Apps](./chat-apps.md) |
 | Complete config reference | [Configuration](./configuration.md) |

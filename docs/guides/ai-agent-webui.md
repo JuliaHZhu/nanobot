@@ -60,7 +60,6 @@ Keep the page open and connected, and use HTTPS or localhost. On iPhone or iPad,
 
 ## Related nanobot docs
 
-- [Nanobot WebUI](../webui.md)
 - [Quick Start](../quick-start.md)
 - [WebSocket protocol](../websocket.md)
 - [Configuration](../configuration.md)
