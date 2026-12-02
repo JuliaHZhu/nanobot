@@ -11,11 +11,14 @@ from pathlib import Path
 
 from aiohttp import web
 
-from nanobot.webui.build import default_webui_dist_dir
-
 _HASHED_ASSET = re.compile(r"assets/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|ttf|svg|png|webp|ico)$")
 _ROOT_FILES = {"index.html", "manifest.json", "asset-manifest.json", "sw.js",
                "notification.wav", "favicon.ico", "robots.txt"}
+
+
+def default_webui_dist_dir() -> Path:
+    """Return the bundled client directory (absent in a client-less build)."""
+    return Path(__file__).resolve().parent.parent / "web" / "dist"
 
 
 class LocalClientAssets:

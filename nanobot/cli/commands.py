@@ -47,9 +47,7 @@ from nanobot.cli.runtime_config import (  # noqa: E402
     _provider_setup_error,
 )
 from nanobot.cli.update import update  # noqa: E402
-from nanobot.cli.webui import webui  # noqa: E402
 from nanobot.cli.webui_support import (  # noqa: E402
-    _prepare_webui_bundle_for_gateway,
     _validate_gateway_startup,
 )
 from nanobot.config.paths import get_workspace_path  # noqa: E402
@@ -313,9 +311,6 @@ def trigger(
     console.print(f"[green]Queued[/green] {delivery.trigger_id} ({delivery.id})")
 
 
-app.command(name="webui")(webui)
-
-
 app.add_typer(
     create_gateway_app(
         console=console,
@@ -323,10 +318,6 @@ app.add_typer(
         load_runtime_config=_load_runtime_config,
         run_gateway=_run_gateway,
         validate_startup_config=_validate_gateway_startup,
-        prepare_webui_bundle=lambda config, mode: _prepare_webui_bundle_for_gateway(
-            config,
-            mode=mode,
-        ),
     ),
     name="gateway",
 )

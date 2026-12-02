@@ -1,4 +1,4 @@
-import json
+﻿import json
 from pathlib import Path
 
 import pytest
@@ -140,18 +140,14 @@ def _test_app(
         *,
         port: int | None = None,
         verbose: bool = False,
-        webui_bundle_mode: str | None = None,
         unconfigured_provider_error: str | None = None,
         gateway_instance: GatewayInstance | None = None,
     ) -> None:
         if run_error is not None:
             raise run_error
         run_calls.append(
-            (config, port, webui_bundle_mode, unconfigured_provider_error, gateway_instance)
+            (config, port, unconfigured_provider_error, gateway_instance)
         )
-
-    def prepare_webui_bundle(config: Config, mode: str) -> None:
-        prepare_calls.append((config, mode))
 
     def validate_startup_config(config: Config) -> str | None:
         fake_runtime.validated_configs.append(config)
@@ -168,7 +164,6 @@ def _test_app(
             ),
             runtime_factory=runtime_factory,
             service_factory=lambda: fake_service,
-            prepare_webui_bundle=prepare_webui_bundle,
         ),
         name="gateway",
     )
@@ -183,8 +178,8 @@ def test_gateway_default_still_runs_foreground(tmp_path):
     assert result.exit_code == 0
     assert len(calls) == 1
     assert calls[0][1] == 18791
-    assert calls[0][2] == "warn"
-    assert calls[0][4] == GatewayInstance.resolve(
+    assert calls[0][2] is None
+    assert calls[0][3] == GatewayInstance.resolve(
         config_path=_resolved_config_selector(None)
     )
 
@@ -218,7 +213,7 @@ def test_config_workspace_does_not_split_the_foreground_instance(tmp_path: Path)
     result = runner.invoke(app, ["gateway"])
 
     assert result.exit_code == 0
-    assert calls[0][4] == GatewayInstance.resolve(
+    assert calls[0][3] == GatewayInstance.resolve(
         config_path=_resolved_config_selector(None)
     )
 
@@ -234,7 +229,7 @@ def test_gateway_foreground_passes_recoverable_provider_error_to_runner(tmp_path
 
     assert result.exit_code == 0
     assert len(calls) == 1
-    assert calls[0][3] == setup_error
+    assert calls[0][2] == setup_error
     assert len(_runtime.validated_configs) == 1
 
 
@@ -275,7 +270,6 @@ def test_gateway_background_starts_detached_runtime(tmp_path):
     assert fake_runtime.started_options == GatewayInstance.resolve(
         config_path=_resolved_config_selector(None)
     ).start_options(port=18792)
-    assert prepare_calls == [(config, "warn")]
 
 
 def test_gateway_background_adopts_an_existing_on_demand_gateway(tmp_path):
@@ -477,7 +471,6 @@ def test_gateway_restart_starts_background_runtime(tmp_path):
     assert fake_runtime.restarted_options == GatewayInstance.resolve(
         config_path=_resolved_config_selector(None)
     ).start_options(port=18793, verbose=True)
-    assert prepare_calls == [(config, "warn")]
     assert json.loads(lease_state.read_text(encoding="utf-8"))["auto_stop"] is True
 
 

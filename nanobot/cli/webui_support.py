@@ -22,12 +22,6 @@ from nanobot.cli.runtime_config import (
 )
 from nanobot.config.schema import Config
 from nanobot.security.network import is_loopback_host
-from nanobot.webui.build import (
-    BuildMode,
-    WebUIBuildError,
-    ensure_webui_bundle,
-    inspect_webui_bundle,
-)
 
 if TYPE_CHECKING:
     from nanobot.gateway.runtime import GatewayRuntime
@@ -43,7 +37,6 @@ __all__ = [
     "_host_for_local_browser",
     "_launch_browser",
     "_open_webui_browser",
-    "_prepare_webui_bundle_for_gateway",
     "_print_foreground_port_conflict",
     "_print_webui_ready",
     "_resolve_webui_config_path",
@@ -54,7 +47,6 @@ __all__ = [
     "_warn_webui_bind_scope",
     "_webui_browser_url",
     "webui_bootstrap_secret",
-    "_webui_build_mode_for_interactive",
     "_webui_channel_enabled",
     "_webui_display_url",
     "_webui_endpoint_reachable",
@@ -207,12 +199,6 @@ def _cli_can_prompt() -> bool:
         return False
 
 
-def _webui_build_mode_for_interactive(*, yes: bool = False) -> BuildMode:
-    if yes:
-        return "auto"
-    return "prompt" if _cli_can_prompt() else "warn"
-
-
 def _resolve_webui_config_path(config: str | None) -> Path:
     from nanobot.config.loader import get_config_path, set_config_path
 
@@ -289,39 +275,6 @@ def _validate_gateway_startup(config: Config) -> str | None:
     console.print("Complete provider/model setup:")
     _print_model_setup_steps(config_path)
     raise typer.Exit(1)
-
-
-def _prepare_webui_bundle_for_gateway(
-    config: Config,
-    *,
-    mode: BuildMode,
-    webui_static_dist: bool = True,
-) -> None:
-    if not webui_static_dist or not _webui_channel_enabled(config):
-        return
-
-    def _print(message: str) -> None:
-        console.print(f"[yellow]{escape(message)}[/yellow]")
-
-    def _confirm(message: str) -> bool:
-        return typer.confirm(message, default=True)
-
-    try:
-        # Interactive WebUI commands keep source and bundle in lockstep.
-        # Warn-only gateway startup must not block on a frontend build.
-        if mode not in {"skip", "warn"} and inspect_webui_bundle().source_available:
-            mode = "auto"
-        ensure_webui_bundle(
-            mode=mode,
-            confirm=_confirm if mode == "prompt" else None,
-            output=_print,
-        )
-    except WebUIBuildError as exc:
-        if mode == "warn":
-            console.print(f"[yellow]Warning: {escape(str(exc))}[/yellow]")
-            return
-        console.print(f"[red]Error: {escape(str(exc))}[/red]")
-        raise typer.Exit(1) from exc
 
 
 def _host_for_local_browser(host: str) -> str:

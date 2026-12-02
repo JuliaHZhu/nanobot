@@ -19,7 +19,6 @@ from typing import TypedDict
 from packaging.version import Version
 
 from nanobot import __version__
-from nanobot.bun import ensure_bun
 from nanobot.installation_lock import (
     InstallationBusyError,
     installation_access,
@@ -269,15 +268,7 @@ def update_installation(
                         "the legacy updater cannot replace it with a new target.", needs_repair=True,
                     )
             if dev:
-                bun = ensure_bun(output=output)
                 root = _prepare_source(output, before_change=_mark_installing)
-                output("Building WebUI…")
-                from nanobot.webui.build import build_webui_bundle
-
-                build_webui_bundle(
-                    source_dir=root / "webui", dist_dir=root / "nanobot/web/dist",
-                    runner=bun, output=output,
-                )
                 output("Synchronizing Python dependencies…")
                 _install(["--editable", str(root)])
                 expected = str(tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])
