@@ -78,6 +78,23 @@ def test_long_targets_are_truncated(workspace: Path) -> None:
     assert len(line) < 160
 
 
+def test_rendered_block_stays_within_its_size_budget(workspace: Path) -> None:
+    """The default mount is capped, so it cannot creep back up over time."""
+    store = EvidenceStore(workspace)
+    for index in range(40):
+        evidence_id = _source(store, f"source-{index}")
+        store.add_mark(
+            target=f"a rather long target name for budget checking {index:02d}",
+            tier="provisional",
+            evidence_ids=[evidence_id],
+        )
+
+    view = build_view(workspace)
+
+    assert len(view) < 1200
+    assert len([line for line in view.splitlines() if line.startswith("- ")]) <= 9
+
+
 def test_system_prompt_includes_the_view(workspace: Path) -> None:
     workspace.mkdir(parents=True, exist_ok=True)
     store = EvidenceStore(workspace)

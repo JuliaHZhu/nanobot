@@ -62,8 +62,8 @@ def build_view(
 
     header = (
         "# Evidence\n\n"
-        f"{len(readings)} target(s) tracked. Counts are part of the reading: "
-        "use `evidence_prove` before asserting any of these as established."
+        f"{len(readings)} target(s). Counts are the reading; "
+        "`evidence_prove` before asserting."
     )
     hidden = len(readings) - len(shown)
     lines = [_line(reading, max_chars=max_chars) for reading in shown]

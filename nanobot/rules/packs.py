@@ -122,8 +122,8 @@ def build_view(
 
     header = (
         "# Rules\n\n"
-        f"{len(lines)} of {len(counts)} rule(s) mounted from pack `{newest.name}`"
-        f" ({len(promoted)} long-term). Fixed budget: {budget}."
+        f"{len(lines)}/{len(counts)} mounted from `{newest.name}` "
+        f"({len(promoted)} long-term, budget {budget})."
     )
     return header + "\n\n" + "\n".join(lines)
 

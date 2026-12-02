@@ -110,12 +110,19 @@ class EvidenceStore:
             raise EvidenceError(f"unknown event kind: {kind}")
         recorded_at = now_iso()
         body = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        with self._lock, self._connect() as connection:
-            cursor = connection.execute(
-                "INSERT INTO events(kind, payload, occurred_at, recorded_at) VALUES (?, ?, ?, ?)",
-                (kind, body, occurred_at or recorded_at, recorded_at),
-            )
-            event_id = int(cursor.lastrowid or 0)
+        with self._lock:
+            connection = self._connect()
+            try:
+                cursor = connection.execute(
+                    "INSERT INTO events(kind, payload, occurred_at, recorded_at) VALUES (?, ?, ?, ?)",
+                    (kind, body, occurred_at or recorded_at, recorded_at),
+                )
+                event_id = int(cursor.lastrowid or 0)
+                connection.commit()
+            finally:
+                # sqlite3's context manager commits but never closes; an unclosed
+                # handle keeps the file locked, which breaks renames and cleanup.
+                connection.close()
         return Event(
             id=event_id,
             kind=kind,

@@ -35,11 +35,9 @@ def _store(ctx: ToolContext | None, request_workspace: Path | None) -> EvidenceS
     {
         "type": "object",
         "properties": {
-            "quote": {"type": "string", "description": "Verbatim text, copied from the source."},
-            "source_id": {"type": "string", "description": "Stable id of the document, chat, or file."},
-            "locator": {"type": "string", "description": "Where the quote sits: page, section, or line."},
-            "note": {"type": "string", "description": "Optional short remark about why it matters."},
-            "occurred_at": {"type": "string", "description": "Optional ISO timestamp of the source event."},
+            "quote": {"type": "string", "description": "Verbatim source text."},
+            "source_id": {"type": "string", "description": "Document or chat id."},
+            "locator": {"type": "string", "description": "Page, section, or line."},
         },
         "required": ["quote", "source_id", "locator"],
         "additionalProperties": False,
@@ -57,10 +55,7 @@ class EvidenceAddTool(Tool):
 
     @property
     def description(self) -> str:
-        return (
-            "Record one verbatim quote as evidence. Paraphrases are rejected: copy the exact "
-            "text and say where it sits. Use this before making any research claim."
-        )
+        return "Record a verbatim quote as evidence. Paraphrases are rejected."
 
     @classmethod
     def create(cls, ctx: ToolContext) -> "EvidenceAddTool":
@@ -74,8 +69,6 @@ class EvidenceAddTool(Tool):
                 quote=str(kwargs["quote"]),
                 source_id=str(kwargs["source_id"]),
                 locator=str(kwargs["locator"]),
-                note=str(kwargs.get("note") or ""),
-                occurred_at=kwargs.get("occurred_at") or None,
             )
         except EvidenceError as exc:
             return ToolResult.error(str(exc))
@@ -86,23 +79,10 @@ class EvidenceAddTool(Tool):
     {
         "type": "object",
         "properties": {
-            "target": {"type": "string", "description": "The claim, term, or construct being judged."},
-            "tier": {
-                "type": "string",
-                "enum": list(TIER_ORDER),
-                "description": f"How strong this mark is ({_TIER_HELP}).",
-            },
-            "evidence_ids": {
-                "type": "array",
-                "items": {"type": "integer"},
-                "description": "Evidence ids this mark rests on.",
-            },
-            "stance": {
-                "type": "string",
-                "enum": ["support", "contradict"],
-                "description": "Whether the cited quotes support or contradict the target.",
-            },
-            "comment": {"type": "string", "description": "Optional one-line reason."},
+            "target": {"type": "string", "description": "Claim, term, or construct."},
+            "tier": {"type": "string", "enum": list(TIER_ORDER), "description": f"{_TIER_HELP}."},
+            "evidence_ids": {"type": "array", "items": {"type": "integer"}, "description": "Cited evidence ids."},
+            "stance": {"type": "string", "enum": ["support", "contradict"]},
         },
         "required": ["target", "tier", "evidence_ids"],
         "additionalProperties": False,
@@ -121,9 +101,8 @@ class EvidenceMarkTool(Tool):
     @property
     def description(self) -> str:
         return (
-            "Attach a confidence mark to a target, citing the evidence it rests on. "
-            "'verified' is refused for anything but a human; contradictions are recorded as "
-            "new marks and never replace older ones."
+            "Mark a target's confidence with the evidence it cites. 'verified' is human-only; "
+            "contradictions are new marks, never replacements."
         )
 
     @classmethod
@@ -145,7 +124,6 @@ class EvidenceMarkTool(Tool):
                 evidence_ids=[int(value) for value in kwargs["evidence_ids"]],
                 stance=str(kwargs.get("stance") or "support"),
                 source_kind=source_kind,
-                comment=str(kwargs.get("comment") or ""),
             )
         except EvidenceError as exc:
             return ToolResult.error(str(exc))
@@ -157,7 +135,7 @@ class EvidenceMarkTool(Tool):
     {
         "type": "object",
         "properties": {
-            "target": {"type": "string", "description": "The claim, term, or construct to re-read."},
+            "target": {"type": "string", "description": "Claim, term, or construct."},
         },
         "required": ["target"],
         "additionalProperties": False,
@@ -179,10 +157,7 @@ class EvidenceProveTool(Tool):
 
     @property
     def description(self) -> str:
-        return (
-            "Recompute a target's confidence from the ledger and show the evidence chain. "
-            "Use before asserting anything as established; counts are part of the reading."
-        )
+        return "Recompute a target's confidence and show its quotes before asserting it."
 
     @classmethod
     def create(cls, ctx: ToolContext) -> "EvidenceProveTool":
@@ -215,19 +190,9 @@ class EvidenceProveTool(Tool):
     {
         "type": "object",
         "properties": {
-            "mode": {
-                "type": "string",
-                "enum": ["stamp", "recheck"],
-                "description": (
-                    "stamp: readings awaiting a human verified mark. "
-                    "recheck: unstamped readings whose evidence has aged out."
-                ),
-            },
-            "limit": {"type": "integer", "description": "Maximum items to return."},
-            "older_than_days": {
-                "type": "integer",
-                "description": "For recheck: evidence older than this many days (default 90).",
-            },
+            "mode": {"type": "string", "enum": ["stamp", "recheck"]},
+            "limit": {"type": "integer"},
+            "older_than_days": {"type": "integer", "description": "Recheck cutoff, default 90."},
         },
         "required": ["mode"],
         "additionalProperties": False,
@@ -250,9 +215,8 @@ class EvidenceReviewTool(Tool):
     @property
     def description(self) -> str:
         return (
-            "List readings that need attention. 'stamp' shows what still needs a human "
-            "verified mark, disputed and best-supported first; 'recheck' shows unstamped "
-            "readings whose evidence has aged out. Neither changes the ledger."
+            "List readings needing attention: 'stamp' for unverified ones, "
+            "'recheck' for those whose evidence has aged. Read-only."
         )
 
     @classmethod
