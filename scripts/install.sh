@@ -158,30 +158,6 @@ nanobot_try_command() {
   "$python_bin" -I -c 'import shlex, sys; print(shlex.quote(sys.argv[1]) + " -I -m nanobot")' "$nanobot_python"
 }
 
-is_fresh_nanobot_install() {
-  [ -n "${HOME:-}" ] || return 1
-  [ ! -e "$HOME/.nanobot/config.json" ]
-}
-
-has_browser_session() {
-  if [ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]; then
-    return 1
-  fi
-  if ! : 2>/dev/null < /dev/tty; then
-    return 1
-  fi
-
-  case "$(uname -s)" in
-    Darwin)
-      command -v launchctl >/dev/null 2>&1 &&
-        launchctl print "gui/$(id -u)" >/dev/null 2>&1
-      ;;
-    *)
-      [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]
-      ;;
-  esac
-}
-
 install_with_active_python() {
   info "Detected an active virtual environment. Installing into it..."
   ensure_pip "$python_bin" || return 1
@@ -589,9 +565,6 @@ if [ "$dry_run" = "1" ]; then
   fi
   if [ "${NANOBOT_SKIP_WIZARD:-}" = "1" ]; then
     info "Dry run: would skip automatic setup because NANOBOT_SKIP_WIZARD=1."
-  elif is_fresh_nanobot_install && has_browser_session; then
-    info "Dry run: would start the WebUI for this fresh desktop install."
-    info "Dry run: would fall back to the setup wizard for older releases."
   else
     info "Dry run: would run the setup wizard."
   fi
@@ -615,20 +588,8 @@ run_nanobot --version
 
 if [ "${NANOBOT_SKIP_WIZARD:-}" = "1" ]; then
   info "Skipping automatic setup because NANOBOT_SKIP_WIZARD=1."
-  info "Run this later: $(nanobot_try_command) webui"
+  info "Run this later: $(nanobot_try_command) agent"
   exit 0
-fi
-
-if is_fresh_nanobot_install && has_browser_session; then
-  if run_nanobot webui --help >/dev/null 2>&1; then
-    info "Starting nanobot WebUI..."
-    info "Configure your first provider and model in Settings > Models."
-    info "Run this later: $(nanobot_try_command) webui"
-    run_nanobot webui --yes
-    exit 0
-  fi
-  info "The installed release does not support nanobot webui yet."
-  info "Falling back to the setup wizard..."
 fi
 
 if [ -t 0 ]; then
