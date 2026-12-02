@@ -97,11 +97,11 @@ Main files:
 | Base channel contract | `nanobot/channels/base.py` |
 | Channel packages | `nanobot/channels/<channel>/` |
 | Discovery and lifecycle | `nanobot/channels/manager.py` |
-| WebSocket/WebUI channel | `nanobot/channels/websocket/` |
+| WebSocket channel | `nanobot/channels/websocket/` |
 
 Channels are discovered by scanning self-contained packages under `nanobot/channels/`. Add a channel by contributing one package that follows [`channel-package-guide.md`](./channel-package-guide.md).
 
-## WebUI and Gateway
+## Gateway
 
 `nanobot gateway` starts:
 
@@ -111,12 +111,10 @@ Channels are discovered by scanning self-contained packages under `nanobot/chann
 - system jobs such as Dream and heartbeat;
 - the health endpoint on `gateway.port`.
 
-The packaged WebUI is served by the WebSocket channel, not the health endpoint:
-
-| Surface | Default |
+| Surface | Default port |
 |---|---|
-| Health endpoint | `http://127.0.0.1:18790/health` |
-| WebUI/WebSocket | `http://127.0.0.1:8765` |
+| Health endpoint | `18790` |
+| WebSocket channel | `8765` |
 
 Useful docs:
 
@@ -234,8 +232,6 @@ Common checks:
 ```bash
 pytest tests/test_openai_api.py::test_function -v
 ruff check nanobot/
-cd webui && bun run test
-cd webui && bun run build
 ```
 
 Choose tests based on the changed surface:
@@ -244,8 +240,7 @@ Choose tests based on the changed surface:
 |---|---|
 | Provider behavior | Provider unit tests or a mocked API path; `nanobot agent -m "Hello!"` with safe config when possible |
 | Channel behavior | Channel tests plus `nanobot gateway` startup path |
-| WebUI behavior | WebUI tests/build and, for routing/settings/chat changes, browser-level verification through the gateway |
 | Tool behavior | Tool unit tests and an agent-run path when schema or model-facing behavior changes |
 | Docs | Link checks, command accuracy against CLI/schema, and `git diff --check` |
 
-For user-facing flows, prefer at least one verification path through the public surface the user actually touches: CLI command, HTTP endpoint, WebSocket/WebUI, chat channel, or packaged import.
+For user-facing flows, prefer at least one verification path through the public surface the user actually touches: CLI command, HTTP endpoint, WebSocket channel, chat channel, or packaged import.
