@@ -114,10 +114,22 @@ def skill_uses_in_text(text: str) -> list[tuple[str, str]]:
     return uses
 
 
-def skill_uses_in_tool_calls(tool_calls: Iterable[Any]) -> list[tuple[str, str]]:
-    """Every (skill, read|run) pair referenced by a turn's tool arguments."""
+def skill_uses_in_tool_calls(
+    tool_calls: Iterable[Any],
+    *,
+    tool_names: Iterable[str] = ("read_file", "exec"),
+) -> list[tuple[str, str]]:
+    """Every (skill, read|run) pair referenced by a turn's tool arguments.
+
+    Only the two entry points that can actually consult a skill are inspected:
+    the ``path`` a read tool opens and the ``command`` a shell tool runs. A
+    search tool that merely mentions a skill path does not count as usage.
+    """
+    allowed = set(tool_names)
     found: list[tuple[str, str]] = []
     for tool_call in tool_calls:
+        if allowed and getattr(tool_call, "name", None) not in allowed:
+            continue
         for text in _walk(_arguments_of(tool_call)):
             for use in skill_uses_in_text(text):
                 if use not in found:

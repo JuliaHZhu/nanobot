@@ -12,6 +12,7 @@ from nanobot.agent.hooks import (
     make_skill_usage_hook,
     skill_names_in_text,
     skill_uses_in_text,
+    skill_uses_in_tool_calls,
     skills_in_tool_calls,
 )
 
@@ -178,3 +179,12 @@ def test_gateway_factory_skips_the_footer_on_automation_turns(tmp_path) -> None:
 
     assert chat._footer is True  # pyright: ignore[reportPrivateUsage]
     assert cron._footer is False  # pyright: ignore[reportPrivateUsage]
+
+
+def test_only_read_and_exec_calls_can_use_a_skill() -> None:
+    calls = [
+        _ToolCall("grep", {"pattern": "skills/bee/SKILL.md"}),
+        _ToolCall("read_file", {"path": "skills/bee/SKILL.md"}),
+    ]
+
+    assert skill_uses_in_tool_calls(calls) == [("bee", "read")]
