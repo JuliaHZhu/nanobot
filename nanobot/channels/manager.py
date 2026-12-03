@@ -167,6 +167,10 @@ class ChannelManager:
         self._outbound_pending: list[OutboundMessage] = []
         self._tool_hint_names: dict[tuple[str, str], list[str]] = {}
         self._tool_hint_metadata: dict[tuple[str, str], dict[str, Any]] = {}
+        # Tool rounds folded into the pending summary line, plus whether new tool
+        # work has landed since the last round was counted.
+        self._tool_hint_rounds: dict[tuple[str, str], int] = {}
+        self._tool_hint_round_open: set[tuple[str, str]] = set()
         self._outbound_dispatching = False
         self._outbound_slots = asyncio.Semaphore(_OUTBOUND_PENDING_LIMIT)
         self._outbound_sends = asyncio.Semaphore(_OUTBOUND_CONCURRENCY)
@@ -394,6 +398,24 @@ class ChannelManager:
         mode = getattr(self.config.channels, "tool_hint_mode", "each")
         return mode if mode in {"each", "summary", "off"} else "each"
 
+    def _tool_hint_turn_limit(self) -> int:
+        """How many tool rounds one summary line may fold together."""
+        limit = getattr(self.config.channels, "tool_hint_summary_turns", 1)
+        return limit if isinstance(limit, int) and limit > 0 else 1
+
+    def _tool_hint_round_count(self, key: tuple[str, str], *, closing_round: bool) -> int:
+        """Rounds waiting in the buffer; a closing round counts new work once."""
+        if closing_round and key in self._tool_hint_round_open:
+            self._tool_hint_round_open.discard(key)
+            self._tool_hint_rounds[key] = self._tool_hint_rounds.get(key, 0) + 1
+        return self._tool_hint_rounds.get(key, 0)
+
+    def _drop_tool_hint_state(self, key: tuple[str, str]) -> None:
+        self._tool_hint_names.pop(key, None)
+        self._tool_hint_metadata.pop(key, None)
+        self._tool_hint_rounds.pop(key, None)
+        self._tool_hint_round_open.discard(key)
+
     def _collect_tool_hint(self, msg: OutboundMessage) -> None:
         """Fold one tool batch into the chat's pending summary."""
         event = msg.event
@@ -401,17 +423,40 @@ class ChannelManager:
             return
         key = (msg.channel, msg.chat_id)
         names = self._tool_hint_names.setdefault(key, [])
+        before = len(names)
         for payload in event.tool_events or ():
             name = payload.get("name")
             if isinstance(name, str) and name:
                 names.append(name)
-        self._tool_hint_metadata[key] = msg.metadata
+        if len(names) > before:
+            self._tool_hint_metadata[key] = msg.metadata
+            self._tool_hint_round_open.add(key)
+        elif not names:
+            self._drop_tool_hint_state(key)
 
-    async def _flush_tool_hints(self, channel: BaseChannel, channel_name: str, chat_id: str) -> None:
-        """Emit the buffered tool summary as a single hint before the next output."""
+    async def _flush_tool_hints(
+        self,
+        channel: BaseChannel,
+        channel_name: str,
+        chat_id: str,
+        *,
+        closing_round: bool = True,
+    ) -> None:
+        """Emit the buffered summary once it covers the configured number of rounds.
+
+        ``closing_round`` marks a point where the work has visibly stopped (the
+        next real output, or an idle queue), so the tool batch seen since the
+        last count belongs to a finished round. Nothing is sent while the buffer
+        still holds fewer rounds than ``channels.toolHintSummaryTurns``, which is
+        1 by default.
+        """
         key = (channel_name, chat_id)
-        names = self._tool_hint_names.pop(key, None)
-        metadata = self._tool_hint_metadata.pop(key, None)
+        rounds = self._tool_hint_round_count(key, closing_round=closing_round)
+        if rounds < self._tool_hint_turn_limit():
+            return
+        names = self._tool_hint_names.get(key)
+        metadata = self._tool_hint_metadata.get(key)
+        self._drop_tool_hint_state(key)
         if not names:
             return
         await self._queue_outbound(channel, OutboundMessage(
@@ -424,11 +469,11 @@ class ChannelManager:
 
     async def _flush_all_tool_hints(self) -> None:
         """Emit every pending summary once nothing else is waiting to go out."""
-        for channel_name, chat_id in list(self._tool_hint_names):
+        keys = set(self._tool_hint_names) | set(self._tool_hint_rounds) | self._tool_hint_round_open
+        for channel_name, chat_id in keys:
             channel = self.channels.get(channel_name)
             if channel is None:
-                self._tool_hint_names.pop((channel_name, chat_id), None)
-                self._tool_hint_metadata.pop((channel_name, chat_id), None)
+                self._drop_tool_hint_state((channel_name, chat_id))
                 continue
             await self._flush_tool_hints(channel, channel_name, chat_id)
 
@@ -1046,8 +1091,9 @@ class ChannelManager:
                         if msg.delivery_id is None and self._should_suppress_outbound(msg):
                             logger.info("Suppressing duplicate outbound message to {}:{}", msg.channel, msg.chat_id)
                             continue
-                    # Any real output closes the pending tool summary, so the
-                    # answer never arrives ahead of the work it describes.
+                    # Any real output closes the pending tool summary, so a
+                    # single-round window never announces the work after the
+                    # answer it belongs to.
                     await self._flush_tool_hints(channel, msg.channel, msg.chat_id)
                     await self._queue_outbound(channel, msg)
                 else:

@@ -52,6 +52,9 @@ class ChannelsConfig(Base):
     # each: one hint per tool batch; summary: one compact line per turn;
     # off: no tool hints at all.
     tool_hint_mode: Literal["each", "summary", "off"] = "each"
+    # summary mode only: how many tool rounds one line may cover before it is
+    # sent. 1 keeps the line in step with the round that produced it.
+    tool_hint_summary_turns: int = Field(default=1, ge=1, le=50)
     show_reasoning: bool = True  # surface model reasoning when channel implements it
     show_compaction_notices: bool = False  # automatic compaction chat notices, not UI lifecycle events
     extract_document_text: bool = True  # Deprecated and ignored; documents are read on demand
