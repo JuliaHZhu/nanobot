@@ -14,7 +14,7 @@ from rich.console import Console
 
 from nanobot import __logo__, __version__
 from nanobot.agent.hook import AgentHook, AgentRunHookContext
-from nanobot.agent.hooks import create_file_edit_activity_hook
+from nanobot.agent.hooks import create_file_edit_activity_hook, make_skill_usage_hook
 from nanobot.agent.loop import AgentLoop
 from nanobot.agent.tools.image_generation import (
     register_image_generation_tool,
@@ -552,7 +552,17 @@ def _run_claimed_gateway(
         turn_delivery_factory=turn_delivery_factory,
         local_trigger_store=trigger_store,
         hooks=[_MCPReadinessHook(mcp_provider)],
-        hook_factories=[create_file_edit_activity_hook, create_context_source_hook],
+        # Remote chats cannot see the CLI's skill-usage line, so gateway turns
+        # append it as a reply footer and record it in an append-only log.
+        hook_factories=[
+            create_file_edit_activity_hook,
+            create_context_source_hook,
+            make_skill_usage_hook(
+                None,
+                log_path=config.workspace_path / "skills" / ".usage.log",
+                footer=True,
+            ),
+        ],
         tool_registry=tools,
         context_builder=build_context_builder(config),
         recovery_admission=recovery,

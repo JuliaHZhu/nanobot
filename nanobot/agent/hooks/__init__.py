@@ -7,6 +7,7 @@ from nanobot.agent.hooks.skill_usage import (
     format_usage,
     make_skill_usage_hook,
     skill_names_in_text,
+    skill_uses_in_text,
     skills_in_tool_calls,
 )
 
@@ -17,5 +18,6 @@ __all__ = [
     "format_usage",
     "make_skill_usage_hook",
     "skill_names_in_text",
+    "skill_uses_in_text",
     "skills_in_tool_calls",
 ]

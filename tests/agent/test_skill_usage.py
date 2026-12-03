@@ -11,6 +11,7 @@ from nanobot.agent.hooks import (
     format_usage,
     make_skill_usage_hook,
     skill_names_in_text,
+    skill_uses_in_text,
     skills_in_tool_calls,
 )
 
@@ -125,3 +126,55 @@ async def test_composite_hook_forwards_to_the_usage_hook() -> None:
     await composite.on_finally(SimpleNamespace())
 
     assert emitted == ["skills: bee"]
+
+
+def test_usage_kind_separates_reading_from_running() -> None:
+    text = "skills/bee/SKILL.md skills/bee/scripts/bee.py skills/bee/data.csv"
+
+    assert skill_uses_in_text(text) == [("bee", "read"), ("bee", "run")]
+
+
+def test_plain_files_under_a_skill_do_not_count_as_usage() -> None:
+    assert skill_uses_in_text("skills/bee/references/rules.md") == []
+
+
+@pytest.mark.asyncio
+async def test_footer_lists_used_skills_once(tmp_path) -> None:
+    log = tmp_path / "usage.log"
+    hook = SkillUsageHook(log_path=log, footer=True, session="feishu:ou_x")
+    context = SimpleNamespace(
+        tool_calls=[
+            _ToolCall("read_file", {"path": "skills/bee/SKILL.md"}),
+            _ToolCall("exec", {"command": "python3 skills/bee/scripts/bee.py"}),
+        ]
+    )
+
+    await hook.before_execute_tools(context)
+
+    assert hook.finalize_content(context, "answer") == "answer\n\n📖 读了：bee"
+    # A second pass must not stack a second footer.
+    assert hook.finalize_content(context, "answer\n\n📖 读了：bee") == "answer\n\n📖 读了：bee"
+
+    await hook.on_finally(SimpleNamespace())
+    lines = log.read_text(encoding="utf-8").splitlines()
+    assert [line.split("\t")[1:] for line in lines] == [["bee", "read", "feishu:ou_x"], ["bee", "run", "feishu:ou_x"]]
+
+
+@pytest.mark.asyncio
+async def test_bare_turn_gets_no_footer(tmp_path) -> None:
+    hook = SkillUsageHook(log_path=tmp_path / "usage.log", footer=True)
+    context = SimpleNamespace(tool_calls=[_ToolCall("exec", {"command": "ls"})])
+
+    await hook.before_execute_tools(context)
+
+    assert hook.finalize_content(context, "answer") == "answer"
+
+
+def test_gateway_factory_skips_the_footer_on_automation_turns(tmp_path) -> None:
+    factory = make_skill_usage_hook(None, log_path=tmp_path / "usage.log", footer=True)
+
+    chat = factory(SimpleNamespace(channel="feishu", session_key="feishu:ou_x"))
+    cron = factory(SimpleNamespace(channel="cron", session_key="cron:x"))
+
+    assert chat._footer is True  # pyright: ignore[reportPrivateUsage]
+    assert cron._footer is False  # pyright: ignore[reportPrivateUsage]
