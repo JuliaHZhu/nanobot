@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from typing import Any, cast
 
 from nanobot.providers.base import ToolCallRequest
@@ -167,3 +168,25 @@ def _fmt_fallback(tc: ToolCallRequest, max_length: int = 40) -> str:
     if not isinstance(val, str):
         return tc.name
     return f'{tc.name}("{abbreviate_path(val, max_length)}")' if len(val) > max_length else f'{tc.name}("{val}")'
+
+
+def summarize_tool_hints(names: Sequence[str], *, max_names: int = 8) -> str:
+    """Fold one turn's tool names into a single compact line.
+
+    Repeated tools collapse to a count, first-use order is kept, and the tail of
+    a very long run becomes ``+N`` instead of a second line.
+    """
+    counts: dict[str, int] = {}
+    for name in names:
+        if name:
+            counts[name] = counts.get(name, 0) + 1
+    if not counts:
+        return ""
+    ordered = list(counts)
+    parts = [
+        f"{name} ×{counts[name]}" if counts[name] > 1 else name
+        for name in ordered[:max_names]
+    ]
+    if len(ordered) > max_names:
+        parts.append(f"+{len(ordered) - max_names}")
+    return " · ".join(parts)

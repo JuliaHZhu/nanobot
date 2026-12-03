@@ -49,6 +49,7 @@ from nanobot.utils.restart import (
     consume_restart_notice_from_env,
     restart_completed_line,
 )
+from nanobot.utils.tool_hints import summarize_tool_hints
 
 if TYPE_CHECKING:
     from nanobot.agent.subagent import SubagentManager
@@ -164,6 +165,8 @@ class ChannelManager:
         self._outbound_tails: dict[tuple[str, str], asyncio.Task[None]] = {}
         self._outbound_batches: dict[tuple[str, str], list[OutboundMessage]] = {}
         self._outbound_pending: list[OutboundMessage] = []
+        self._tool_hint_names: dict[tuple[str, str], list[str]] = {}
+        self._tool_hint_metadata: dict[tuple[str, str], dict[str, Any]] = {}
         self._outbound_dispatching = False
         self._outbound_slots = asyncio.Semaphore(_OUTBOUND_PENDING_LIMIT)
         self._outbound_sends = asyncio.Semaphore(_OUTBOUND_CONCURRENCY)
@@ -385,6 +388,49 @@ class ChannelManager:
             logger.debug("Progress check for unknown channel: {}", channel_name)
             return False
         return ch.send_tool_hints if tool_hint else ch.send_progress
+
+    def _tool_hint_mode(self) -> str:
+        """How much per-tool telemetry a chat should receive."""
+        mode = getattr(self.config.channels, "tool_hint_mode", "each")
+        return mode if mode in {"each", "summary", "off"} else "each"
+
+    def _collect_tool_hint(self, msg: OutboundMessage) -> None:
+        """Fold one tool batch into the chat's pending summary."""
+        event = msg.event
+        if not isinstance(event, ProgressEvent):
+            return
+        key = (msg.channel, msg.chat_id)
+        names = self._tool_hint_names.setdefault(key, [])
+        for payload in event.tool_events or ():
+            name = payload.get("name")
+            if isinstance(name, str) and name:
+                names.append(name)
+        self._tool_hint_metadata[key] = msg.metadata
+
+    async def _flush_tool_hints(self, channel: BaseChannel, channel_name: str, chat_id: str) -> None:
+        """Emit the buffered tool summary as a single hint before the next output."""
+        key = (channel_name, chat_id)
+        names = self._tool_hint_names.pop(key, None)
+        metadata = self._tool_hint_metadata.pop(key, None)
+        if not names:
+            return
+        await self._queue_outbound(channel, OutboundMessage(
+            channel=channel_name,
+            chat_id=chat_id,
+            content=summarize_tool_hints(names),
+            metadata=dict(metadata or {}),
+            event=ProgressEvent(tool_hint=True),
+        ))
+
+    async def _flush_all_tool_hints(self) -> None:
+        """Emit every pending summary once nothing else is waiting to go out."""
+        for channel_name, chat_id in list(self._tool_hint_names):
+            channel = self.channels.get(channel_name)
+            if channel is None:
+                self._tool_hint_names.pop((channel_name, chat_id), None)
+                self._tool_hint_metadata.pop((channel_name, chat_id), None)
+                continue
+            await self._flush_tool_hints(channel, channel_name, chat_id)
 
     def _resolve_bool_override(self, section: Any, key: str, default: bool) -> bool:
         if isinstance(section, dict):
@@ -957,11 +1003,16 @@ class ChannelManager:
                         await self._queue_outbound(channel, msg)
                     continue
 
-                if progress_event:
-                    if progress_event.tool_hint and not self._should_send_progress(
+                if progress_event and progress_event.tool_hint:
+                    if self._tool_hint_mode() == "off" or not self._should_send_progress(
                         msg.channel, tool_hint=True,
                     ):
                         continue
+                    if self._tool_hint_mode() == "summary":
+                        self._collect_tool_hint(msg)
+                        continue
+
+                if progress_event:
                     if not progress_event.tool_hint and not self._should_send_progress(
                         msg.channel, tool_hint=False,
                     ):
@@ -995,6 +1046,9 @@ class ChannelManager:
                         if msg.delivery_id is None and self._should_suppress_outbound(msg):
                             logger.info("Suppressing duplicate outbound message to {}:{}", msg.channel, msg.chat_id)
                             continue
+                    # Any real output closes the pending tool summary, so the
+                    # answer never arrives ahead of the work it describes.
+                    await self._flush_tool_hints(channel, msg.channel, msg.chat_id)
                     await self._queue_outbound(channel, msg)
                 else:
                     logger.warning("Unknown channel: {}", msg.channel)
@@ -1002,6 +1056,9 @@ class ChannelManager:
                         self._outbox.finish(msg, "failed", "channel_disabled")
 
             except asyncio.TimeoutError:
+                # An idle queue is the cheapest place to end a summary, so hints
+                # never wait behind work the agent is still busy producing.
+                await self._flush_all_tool_hints()
                 continue
             except asyncio.CancelledError:
                 break

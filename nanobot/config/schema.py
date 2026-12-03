@@ -49,6 +49,9 @@ class ChannelsConfig(Base):
 
     send_progress: bool = True
     send_tool_hints: bool = True
+    # each: one hint per tool batch; summary: one compact line per turn;
+    # off: no tool hints at all.
+    tool_hint_mode: Literal["each", "summary", "off"] = "each"
     show_reasoning: bool = True  # surface model reasoning when channel implements it
     show_compaction_notices: bool = False  # automatic compaction chat notices, not UI lifecycle events
     extract_document_text: bool = True  # Deprecated and ignored; documents are read on demand
