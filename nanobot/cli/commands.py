@@ -80,6 +80,7 @@ from nanobot.cli.remote import app as remote_app  # noqa: E402
 
 app.add_typer(remote_app, name="remote")
 
+from nanobot.cli.config_manager import config_app  # noqa: E402
 from nanobot.cli.lab import (  # noqa: E402
     create_branch_app,
     create_citation_app,
@@ -87,6 +88,7 @@ from nanobot.cli.lab import (  # noqa: E402
     create_strategy_app,
 )
 
+app.add_typer(config_app, name="config")
 app.add_typer(create_evidence_app(console=console), name="evidence")
 app.add_typer(create_branch_app(console=console), name="branch")
 app.add_typer(create_strategy_app(console=console), name="strategy")
@@ -199,14 +201,19 @@ def onboard(
             console.print("[yellow]Please run 'nanobot onboard' again to complete setup.[/yellow]")
             raise typer.Exit(1)
     else:
-        save_config(loaded_config, config_path)
-        if overwrite:
-            console.print(f"[green]✓[/green] Config reset to defaults at {config_path}")
-        elif created:
-            console.print(f"[green]✓[/green] Created config at {config_path}")
+        if (created or overwrite) and not non_interactive_refresh:
+            from nanobot.cli.profile import write_minimal_profile
+
+            resolved_workspace = workspace or loaded_config.agents.defaults.workspace
+            write_minimal_profile(config_path, workspace=resolved_workspace)
+            from nanobot.config.loader import load_config
+
+            loaded_config = load_config(config_path)
+            console.print(f"[green]✓[/green] Created lean config at {config_path} (deepseek + feishu only)")
         else:
+            save_config(loaded_config, config_path)
             console.print(f"[green]✓[/green] Config refreshed at {config_path} (existing values preserved)")
-    _onboard_plugins(config_path)
+            _onboard_plugins(config_path)
 
     workspace_path = get_workspace_path(loaded_config.workspace_path)
     if not workspace_path.exists():
@@ -220,6 +227,10 @@ def onboard(
         agent_cmd += f' -c "{config_path}"'
 
     typer.echo(f"\n✓ nanobot is ready. Run: {agent_cmd}")
+    if created or overwrite:
+        typer.echo("  nanobot config set providers.deepseek.apiKey sk-...")
+        typer.echo("  nanobot config set channels.feishu.appId cli_...")
+        typer.echo("  nanobot config set channels.feishu.appSecret ...")
 
 
 def _onboard_plugins(config_path: Path) -> None:
@@ -227,6 +238,7 @@ def _onboard_plugins(config_path: Path) -> None:
 
     from nanobot.channels.contracts import channel_default_config
     from nanobot.channels.registry import discover_plugins
+    from nanobot.cli.profile import PROFILE_CHANNELS
     from nanobot.config.loader import merge_missing_defaults
 
     plugins = discover_plugins()
@@ -238,6 +250,8 @@ def _onboard_plugins(config_path: Path) -> None:
 
     channels = data.setdefault("channels", {})
     for name, plugin in plugins.items():
+        if name not in PROFILE_CHANNELS and name not in channels:
+            continue
         defaults = channel_default_config(plugin)
         if name not in channels:
             channels[name] = defaults

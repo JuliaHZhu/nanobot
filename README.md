@@ -25,10 +25,25 @@ git clone https://github.com/JuliaHZhu/nanobot.git
 cd nanobot
 uv venv && uv pip install -e ".[dev]"
 
-nanobot onboard --wizard      # 或者手改 ~/.nanobot/config.json
-nanobot agent                 # 终端里对话
-nanobot gateway               # 后台常驻：飞书等渠道 + cron
+nanobot onboard                 # 最小配置：DeepSeek + 飞书，不跑向导
+nanobot config set providers.deepseek.apiKey sk-...
+nanobot config set channels.feishu.appId cli_...
+nanobot config set channels.feishu.appSecret ...
+nanobot agent                   # 终端里对话
+nanobot gateway                 # 后台常驻：飞书 + cron
 ```
+
+改配置不用手翻 JSON：
+
+```bash
+nanobot config show             # 看当前文件（--effective 看合并后的完整配置）
+nanobot config get agents.defaults.model
+nanobot config set agents.defaults.model deepseek/deepseek-v4-pro
+nanobot config unset channels.feishu.appSecret
+nanobot config edit             # 用 $EDITOR 打开，保存后自动校验
+```
+
+写错键名或类型会当场报错，不会等到启动才失效。
 
 不需要 bun、node 或 Rust 工具链。浏览器前端、桌面外壳和原生 TUI 都已移除，WebSocket 渠道本身还在，只是没有网页界面。
 

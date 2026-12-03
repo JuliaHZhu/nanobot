@@ -8,7 +8,8 @@ Use this page when you know what you want to run and need the command shape. For
 |---|---|---|
 | Check the install | `nanobot --version` | If this fails, try `python -m nanobot --version` |
 | Update this fork from its source checkout | `nanobot update --dev` | Fetches this branch's remote, requires a fast-forward, reinstalls editable; see [Updating nanobot](./updating.md) |
-| Create or refresh config | `nanobot onboard` | Creates `~/.nanobot/config.json` and `~/.nanobot/workspace/` |
+| Create or refresh config | `nanobot onboard` | Writes a minimal config (DeepSeek + Feishu) and `~/.nanobot/workspace/` |
+| Change one config value | `nanobot config set <key> <value>` | Validated on write; `show`, `get`, `unset`, `edit` also available |
 | Refresh config non-interactively | `nanobot onboard --refresh` | Preserves existing values and adds missing default fields without prompting |
 | Use guided setup | `nanobot onboard --wizard` | Best when you prefer prompts over hand-editing JSON |
 | Check readiness without calling a model | `nanobot status` | Summarizes config/workspace and validates the active provider/model configuration |

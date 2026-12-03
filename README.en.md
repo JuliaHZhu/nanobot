@@ -25,10 +25,25 @@ git clone https://github.com/JuliaHZhu/nanobot.git
 cd nanobot
 uv venv && uv pip install -e ".[dev]"
 
-nanobot onboard --wizard      # or edit ~/.nanobot/config.json yourself
-nanobot agent                 # chat in the terminal
-nanobot gateway               # background: chat channels plus cron
+nanobot onboard                 # minimal config: DeepSeek + Feishu, no wizard
+nanobot config set providers.deepseek.apiKey sk-...
+nanobot config set channels.feishu.appId cli_...
+nanobot config set channels.feishu.appSecret ...
+nanobot agent                   # chat in the terminal
+nanobot gateway                 # background: Feishu plus cron
 ```
+
+Config changes go through the CLI, not hand-edited JSON:
+
+```bash
+nanobot config show             # raw file (--effective for the merged config)
+nanobot config get agents.defaults.model
+nanobot config set agents.defaults.model deepseek/deepseek-v4-pro
+nanobot config unset channels.feishu.appSecret
+nanobot config edit             # open in $EDITOR, validate on save
+```
+
+Unknown keys and bad values fail at write time, not at startup.
 
 No bun, node or Rust toolchain. The browser frontend, the desktop shell and the native TUI have been removed. The WebSocket channel still exists, it just has no web interface.
 

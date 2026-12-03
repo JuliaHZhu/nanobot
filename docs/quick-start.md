@@ -24,13 +24,16 @@ No Node, bun, or Rust toolchain is needed: the WebUI and the TUI were removed fr
 
 ## Set Up a Provider
 
-Run the terminal wizard:
-
 ```bash
-nanobot onboard --wizard
+nanobot onboard
+nanobot config set providers.deepseek.apiKey sk-...
+nanobot config set channels.feishu.appId cli_...
+nanobot config set channels.feishu.appSecret ...
 ```
 
-It writes `~/.nanobot/config.json` and creates the workspace. If you prefer to edit the file yourself, follow [Providers](./providers.md) and see [configuration.md](./configuration.md) for every key.
+`onboard` writes a minimal `~/.nanobot/config.json` (DeepSeek + Feishu only) and creates the workspace. `nanobot onboard --wizard` still exists if you want prompts. To inspect or change any value later, use `nanobot config show|get|set|unset|edit`; every write is validated against the schema.
+
+If you prefer to edit the file yourself, follow [Providers](./providers.md) and see [configuration.md](./configuration.md) for every key.
 
 ## Get Your First Reply
 
