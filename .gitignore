@@ -95,3 +95,6 @@ webui/.verify-*
 nanobot/_build_commit.txt
 
 nanobot/skills/nanobot-document/references/
+
+# Local instance home for this checkout (scripts/dev-home.sh)
+.dev-home/

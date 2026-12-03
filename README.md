@@ -45,6 +45,18 @@ nanobot config edit             # 用 $EDITOR 打开，保存后自动校验
 
 写错键名或类型会当场报错，不会等到启动才失效。
 
+### 把玩环境和主实例分开
+
+这个 checkout 只用来试东西，跑起来用自带的 home，不碰 `~/.nanobot` 里的正式实例：
+
+```bash
+scripts/dev-home.sh onboard
+scripts/dev-home.sh config set providers.deepseek.apiKey sk-...
+scripts/dev-home.sh agent
+```
+
+配置、workspace、会话、cron 全在 `.dev-home/`（已 gitignore）；删掉这个目录就回到干净状态，主实例的 `~/.nanobot` 一个字节都不动。
+
 不需要 bun、node 或 Rust 工具链。浏览器前端、桌面外壳和原生 TUI 都已移除，WebSocket 渠道本身还在，只是没有网页界面。
 
 ## 里面有什么

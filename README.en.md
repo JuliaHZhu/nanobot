@@ -45,6 +45,18 @@ nanobot config edit             # open in $EDITOR, validate on save
 
 Unknown keys and bad values fail at write time, not at startup.
 
+### Keep the playground away from the real instance
+
+This checkout runs against its own instance home, never `~/.nanobot`:
+
+```bash
+scripts/dev-home.sh onboard
+scripts/dev-home.sh config set providers.deepseek.apiKey sk-...
+scripts/dev-home.sh agent
+```
+
+Config, workspace, sessions and cron live in `.dev-home/` (gitignored). Delete that directory and you are back to a clean slate; the real instance under `~/.nanobot` is untouched.
+
 No bun, node or Rust toolchain. The browser frontend, the desktop shell and the native TUI have been removed. The WebSocket channel still exists, it just has no web interface.
 
 ## What is inside
