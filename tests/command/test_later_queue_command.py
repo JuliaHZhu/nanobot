@@ -37,6 +37,15 @@ def _context(content: str) -> CommandContext:
     )
 
 
+def _listing_context(content: str, pending: tuple = ()) -> CommandContext:
+    """Context whose session has no worker running, so the queue looks idle."""
+    ctx = _context(content)
+    ctx.loop = SimpleNamespace(
+        _pending_queues=SimpleNamespace(waiting=lambda key: pending),
+    )
+    return ctx
+
+
 async def test_later_rewrites_its_argument_into_a_deferred_input() -> None:
     router = _router()
 
@@ -75,11 +84,38 @@ async def test_later_without_text_only_explains_usage() -> None:
     assert "Usage: /later" in message_text(result)
 
 
-async def test_queue_rejects_unknown_subcommands() -> None:
-    result = await _router().dispatch(_context("/queue nuke"))
+async def test_queue_text_enqueues_it_as_a_deferred_input() -> None:
+    result = await _router().dispatch(_context("/queue 顺便看下 README"))
 
+    assert isinstance(result, CommandExpansion)
+    assert result.message.content == "顺便看下 README"
+    assert result.message.metadata[DEFER_INPUT_META] is True
+    assert result.message.metadata["original_command"] == QUEUE_COMMAND
+
+
+async def test_q_alias_enqueues_the_same_way() -> None:
+    result = await _router().dispatch(_context("/q 再看一眼量表"))
+
+    assert isinstance(result, CommandExpansion)
+    assert result.message.content == "再看一眼量表"
+    assert result.message.metadata[DEFER_INPUT_META] is True
+
+
+@pytest.mark.parametrize("text", ["/queue", "/queue list", "/q", "/q list"])
+async def test_queue_without_text_still_lists_instead_of_enqueuing(text: str) -> None:
+    result = await _router().dispatch(_listing_context(text))
+
+    assert not isinstance(result, CommandExpansion)
     assert result is not None
-    assert "/queue drop" in message_text(result)
+    assert "Queue is empty" in message_text(result)
+
+
+async def test_queue_drop_still_withdraws() -> None:
+    result = await _router().dispatch(_listing_context("/queue drop 1"))
+
+    assert not isinstance(result, CommandExpansion)
+    assert result is not None
+    assert "Queue is empty" in message_text(result)
 
 
 def test_later_and_queue_are_registered_with_the_builtin_catalog() -> None:
@@ -94,6 +130,6 @@ def test_later_and_queue_are_registered_with_the_builtin_catalog() -> None:
     assert {LATER_COMMAND, QUEUE_COMMAND} <= palette
 
 
-@pytest.mark.parametrize("text", ["/later x", "/queue", "/queue list", "/queue drop 2"])
+@pytest.mark.parametrize("text", ["/later x", "/queue", "/queue list", "/queue drop 2", "/queue 顺便看下", "/q x"])
 def test_both_commands_are_dispatchable(text: str) -> None:
     assert _router().is_dispatchable_command(text) is True

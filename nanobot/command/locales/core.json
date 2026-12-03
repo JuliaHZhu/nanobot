@@ -949,9 +949,9 @@
     "he": "בנוסף {count} פריטים אחרים באותו תור."
   },
   "queue.usage": {
-    "en": "Usage: /queue [list] or /queue drop <n>",
-    "zh-CN": "用法：/queue [list] 或 /queue drop <序号>",
-    "zh-TW": "用法：/queue [list] 或 /queue drop <序號>",
+    "en": "Usage: /queue <text> to queue it, /queue [list], or /queue drop <n>",
+    "zh-CN": "用法：/queue <内容> 把话排进队列，/queue [list] 看队列，/queue drop <序号> 撤销",
+    "zh-TW": "用法：/queue <內容> 把話排進佇列，/queue [list] 看佇列，/queue drop <序號> 撤銷",
     "fr": "Utilisation : /queue [list] ou /queue drop <n>",
     "ja": "使い方：/queue [list] または /queue drop <番号>",
     "ko": "사용법: /queue [list] 또는 /queue drop <번호>",

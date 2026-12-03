@@ -19,6 +19,7 @@ from nanobot.utils.helpers import truncate_text
 
 LATER_COMMAND = "/later"
 QUEUE_COMMAND = "/queue"
+QUEUE_COMMAND_ALIAS = "/q"
 
 # Marks an input that must not be injected into the turn already running.
 DEFER_INPUT_META = "defer_to_next_turn"
@@ -36,9 +37,26 @@ LATER_COMMAND_SPEC = BuiltinCommandSpec.localized(
 QUEUE_COMMAND_SPEC = BuiltinCommandSpec.localized(
     QUEUE_COMMAND,
     "list",
-    "[list|drop <n>]",
+    "[<text>|list|drop <n>]",
+    lifecycle="agent_turn_with_args",
     accepts_args=True,
 )
+
+
+def _deferred_input(msg: InboundMessage, command: str, text: str) -> CommandExpansion:
+    """Rewrite an input so the running turn will not pick it up."""
+    return CommandExpansion(
+        message=replace(
+            msg,
+            content=text,
+            metadata={
+                **msg.metadata,
+                "original_command": command,
+                "original_content": msg.content,
+                DEFER_INPUT_META: True,
+            },
+        ),
+    )
 
 
 async def cmd_later(ctx: CommandInput) -> CommandExpansion | OutboundMessage:
@@ -46,18 +64,7 @@ async def cmd_later(ctx: CommandInput) -> CommandExpansion | OutboundMessage:
     text = ctx.args.strip()
     if not text:
         return command_reply(ctx.msg, LATER_COMMAND, line("later.usage"))
-    return CommandExpansion(
-        message=replace(
-            ctx.msg,
-            content=text,
-            metadata={
-                **ctx.msg.metadata,
-                "original_command": LATER_COMMAND,
-                "original_content": ctx.msg.content,
-                DEFER_INPUT_META: True,
-            },
-        ),
-    )
+    return _deferred_input(ctx.msg, LATER_COMMAND, text)
 
 
 def _is_deferred(message: object) -> bool:
@@ -81,14 +88,15 @@ def _waiting(loop: object, key: str) -> tuple[list[InboundMessage], list[Inbound
     )
 
 
-async def cmd_queue(ctx: CommandContext) -> OutboundMessage:
-    """Inspect or withdraw the inputs waiting for this session."""
+async def cmd_queue(ctx: CommandContext) -> CommandExpansion | OutboundMessage:
+    """Enqueue text directly, or inspect and withdraw what is already waiting."""
     args = ctx.args.strip()
     lowered = args.lower()
     if lowered == "drop" or lowered.startswith("drop "):
         return await _drop(ctx, args[len("drop"):].strip())
     if args and lowered != "list":
-        return command_reply(ctx.msg, QUEUE_COMMAND, line("queue.usage"))
+        # Plain ``/queue <text>`` is the short form of ``/later <text>``.
+        return _deferred_input(ctx.msg, QUEUE_COMMAND, args)
 
     deferred, inline = _waiting(ctx.loop, ctx.key)
 
@@ -142,9 +150,11 @@ async def _drop(ctx: CommandContext, target: str) -> OutboundMessage:
 
 
 def register_later_commands(router: CommandRouter) -> None:
-    """Register ``/later`` and the ``/queue`` inspector."""
+    """Register ``/later``, the ``/queue`` enqueue-or-list command, and ``/q``."""
     router.input_command(LATER_COMMAND, cmd_later)
     router.add_spec(LATER_COMMAND_SPEC, after="/goal")
     router.exact(QUEUE_COMMAND, cmd_queue)
     router.prefix(f"{QUEUE_COMMAND} ", cmd_queue)
+    router.exact(QUEUE_COMMAND_ALIAS, cmd_queue)
+    router.prefix(f"{QUEUE_COMMAND_ALIAS} ", cmd_queue)
     router.add_spec(QUEUE_COMMAND_SPEC, after=LATER_COMMAND)
