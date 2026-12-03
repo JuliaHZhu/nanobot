@@ -15,6 +15,7 @@ from nanobot import __version__
 from nanobot.agent.model_presets import UnknownModelPresetError
 from nanobot.bus.events import INBOUND_META_MODEL_CONTROL, OutboundMessage
 from nanobot.bus.outbound_events import CommandLine
+from nanobot.command.later import register_later_commands
 from nanobot.command.results import command_reply, line, render
 from nanobot.command.router import CommandContext, CommandRouter
 from nanobot.command.spec import BuiltinCommandSpec
@@ -569,3 +570,4 @@ def register_core_commands(router: CommandRouter) -> None:
     router.prefix("/pairing ", cmd_pairing)
     router.exact(USER_SHELL_COMMAND, cmd_user_shell)
     router.prefix(f"{USER_SHELL_COMMAND} ", cmd_user_shell)
+    register_later_commands(router)

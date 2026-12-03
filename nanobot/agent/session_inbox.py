@@ -37,6 +37,24 @@ class SessionInbox(asyncio.Queue[InboundMessage]):
         while (msg := self.next_turn()) is not None:
             yield msg
 
+    @property
+    def pending(self) -> tuple[InboundMessage, ...]:
+        """Everything still waiting, FIFO order first and idle-only turns after."""
+        return (*tuple(self._queue), *self._deferred)
+
+    def remove(self, predicate: Callable[[InboundMessage], bool]) -> InboundMessage | None:
+        """Withdraw a queued input that no turn has picked up yet.
+
+        Items already handed to a running turn are gone from the queue, so this
+        can only ever cancel work that has not started.
+        """
+        for queue in (self._queue, self._deferred):
+            for index, item in enumerate(queue):
+                if predicate(item):
+                    del queue[index]
+                    return item
+        return None
+
 
 class SessionExecutionClosedError(RuntimeError):
     """Work cannot enter the session dispatcher once it starts shutting down."""
@@ -85,6 +103,19 @@ class SessionInboxes(Mapping[str, SessionInbox]):
                         return
                     message = followup
                 self._put(message)
+
+    async def discard(
+        self, key: str, predicate: Callable[[InboundMessage], bool],
+    ) -> bool:
+        """Withdraw one not-yet-started input from a live session inbox."""
+        async with self._admission_lock(key):
+            inbox = self.get(key)
+            return inbox is not None and inbox.remove(predicate) is not None
+
+    def waiting(self, key: str) -> tuple[InboundMessage, ...] | None:
+        """Return inputs still queued for a live session, or None when it is idle."""
+        inbox = self.get(key)
+        return None if inbox is None else inbox.pending
 
     async def enqueue_if_idle(self, message: InboundMessage, prepare: Callable[[], Awaitable[bool]]) -> bool:
         """Return False if busy; otherwise prepare under exclusion and enqueue on True."""

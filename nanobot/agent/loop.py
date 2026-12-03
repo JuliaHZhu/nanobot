@@ -58,6 +58,7 @@ from nanobot.bus.outbound_events import (
 from nanobot.bus.queue import MessageBus
 from nanobot.command import CommandContext, CommandRouter
 from nanobot.command.builtin import register_core_commands
+from nanobot.command.later import DEFER_INPUT_META
 from nanobot.command.results import as_text_message, message_text
 from nanobot.command.router import CommandExpansion, command_text
 from nanobot.config.network import NetworkConfig
@@ -918,6 +919,8 @@ class AgentLoop:
             or self._automation_turns.owns_turn(msg)
         ):
             return False
+        if (msg.metadata or {}).get(DEFER_INPUT_META) is True:
+            return False
         return msg.channel == "system" or not self.commands.is_dispatchable_command(
             command_text(msg)
         )
@@ -1407,6 +1410,16 @@ class AgentLoop:
         if self._automation_turns.should_defer(msg):
             inbox.defer(msg)
             return None
+        # A queued-for-later input still gets a durable id, so a crash before
+        # its turn starts leaves it recoverable instead of silently lost.
+        if (msg.metadata or {}).get(DEFER_INPUT_META) is True:
+            followup_id = await self.sessions.state.queue_followup(msg.session_key, msg)
+            if followup_id is None:
+                return msg
+            return dataclasses.replace(
+                msg,
+                metadata={**msg.metadata, PENDING_FOLLOWUP_ID_KEY: followup_id},
+            )
         if not self._can_inject_message(msg):
             return msg
         followup_id = await self.sessions.state.queue_followup(msg.session_key, msg)

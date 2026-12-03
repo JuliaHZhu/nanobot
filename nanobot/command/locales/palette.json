@@ -440,5 +440,57 @@
     "vi": "Đặt điều kiện gửi thông báo Heartbeat.",
     "id": "Atur kapan Heartbeat mengirim notifikasi.",
     "he": "קביעה מתי Heartbeat ישלח התראות."
+  },
+  "palette.later.title": {
+    "en": "Queue for next turn",
+    "zh-CN": "排到下一轮",
+    "zh-TW": "排到下一輪",
+    "fr": "Mettre en file",
+    "ja": "次のターンへ",
+    "ko": "다음 턴으로 미루기",
+    "es": "Encolar para el siguiente turno",
+    "pt-BR": "Enfileirar para o próximo turno",
+    "vi": "Xếp cho lượt sau",
+    "id": "Antrekan untuk giliran berikutnya",
+    "he": "העברה לסבב הבא"
+  },
+  "palette.later.description": {
+    "en": "Send this after the current turn finishes instead of cutting in.",
+    "zh-CN": "等这一轮跑完再说，不打断当前回复。",
+    "zh-TW": "等這一輪跑完再說，不打斷目前回覆。",
+    "fr": "Envoyer après la fin du tour en cours, sans couper.",
+    "ja": "現在のターンが終わってから送ります。割り込みません。",
+    "ko": "현재 턴이 끝난 뒤에 보냅니다. 끼어들지 않습니다.",
+    "es": "Enviar cuando termine el turno actual, sin interrumpir.",
+    "pt-BR": "Enviar após o término do turno atual, sem interromper.",
+    "vi": "Gửi sau khi lượt hiện tại kết thúc, không ngắt lời.",
+    "id": "Kirim setelah giliran ini selesai, tanpa menyela.",
+    "he": "לשלוח לאחר שהסבב הנוכחי יסתיים, בלי להפריע."
+  },
+  "palette.queue.title": {
+    "en": "Queue",
+    "zh-CN": "队列",
+    "zh-TW": "佇列",
+    "fr": "File d’attente",
+    "ja": "キュー",
+    "ko": "대기열",
+    "es": "Cola",
+    "pt-BR": "Fila",
+    "vi": "Hàng đợi",
+    "id": "Antrean",
+    "he": "תור"
+  },
+  "palette.queue.description": {
+    "en": "See or withdraw what is waiting for the next turn.",
+    "zh-CN": "查看或撤销排队等下一轮的内容。",
+    "zh-TW": "查看或撤銷排隊等下一輪的內容。",
+    "fr": "Voir ou retirer ce qui attend le prochain tour.",
+    "ja": "次のターンを待つ項目を確認・取り消しします。",
+    "ko": "다음 턴을 기다리는 항목을 확인하거나 취소합니다.",
+    "es": "Ver o retirar lo que espera el siguiente turno.",
+    "pt-BR": "Ver ou remover o que aguarda o próximo turno.",
+    "vi": "Xem hoặc huỷ những gì đang chờ lượt sau.",
+    "id": "Lihat atau batalkan yang menunggu giliran berikutnya.",
+    "he": "לצפות במה שממתין לסבב הבא או להסירו."
   }
 }
