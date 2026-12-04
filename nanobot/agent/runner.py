@@ -97,6 +97,13 @@ InjectionCallback = Callable[[], Awaitable[Iterable[Any] | None]]
 _PERSISTED_MODEL_ERROR_PLACEHOLDER = "[Assistant reply unavailable due to model error.]"
 _MAX_EMPTY_RETRIES = 2
 _MAX_LENGTH_RECOVERIES = 3
+
+
+def _appended_suffix(original: str | None, finalized: str | None) -> str:
+    """Text a ``finalize_content`` hook added on top of the model's content."""
+    if not original or not finalized or not finalized.startswith(original):
+        return ""
+    return finalized[len(original):]
 _PromptArgs = ParamSpec("_PromptArgs")
 _PromptResult = TypeVar("_PromptResult")
 
@@ -754,8 +761,17 @@ class AgentRunner:
                 context.streamed_content = True
 
             # Finalization may have appended text (e.g. the skill-usage footer)
-            # that no delta carries; streaming chats only see deltas.
-            await self._emit_stream_suffix(hook, context, clean)
+            # that no delta carries; streaming chats only see deltas. The hook is
+            # asked for exactly what it added, so a provider that re-normalises
+            # the body cannot hide the footer.
+            await self._emit_stream_suffix(
+                hook,
+                context,
+                clean,
+                appended=_appended_suffix(response.content, clean),
+                degraded=response.finish_reason
+                in {"error", "length", "refusal", "content_filter"},
+            )
 
             assistant_message: dict[str, Any] | None = None
             if response.finish_reason != "error" and not is_blank_text(clean):
@@ -1402,6 +1418,9 @@ class AgentRunner:
         hook: AgentHook,
         context: AgentHookContext,
         content: str | None,
+        *,
+        appended: str = "",
+        degraded: bool = False,
     ) -> None:
         """Push text that finalization appended after the streamed deltas.
 
@@ -1409,18 +1428,51 @@ class AgentRunner:
         text, so anything a hook adds in ``finalize_content`` (for example the
         skill-usage footer) would otherwise never reach a remote chat.
 
-        Only a pure suffix is emitted. When finalization rewrote earlier text the
-        stream is left alone: appending a delta would duplicate what the reader
-        already saw.
+        Two shapes are emitted, never a rewrite:
+
+        * ``appended`` — what the hook added on top of the model's own content.
+          This is the precise signal, and it survives providers that re-normalise
+          the body so the finalized text no longer extends the deltas literally.
+        * the finalized text literally extends the deltas — emit the difference.
+
+        Degraded responses (error / refusal / truncation) emit nothing: their
+        finalized text carries a provider notice, and these deltas rebuild the
+        preserved reply.
         """
-        if not content or not hook.wants_streaming() or not context.streamed_content:
+        if (
+            not content
+            or degraded
+            or not hook.wants_streaming()
+            or not context.streamed_content
+        ):
             return
         streamed = "".join(context.streamed_content_parts)
-        if not streamed or not content.startswith(streamed):
+        if not streamed:
             return
-        suffix = content[len(streamed):]
+        prefix_ok = content.startswith(streamed)
+        if appended and appended not in streamed:
+            suffix = appended
+        elif prefix_ok:
+            suffix = content[len(streamed):]
+        else:
+            suffix = ""
         if not suffix:
+            logger.debug(
+                "stream suffix skipped for {} (prefix_ok={}, appended={}, final={}, streamed={})",
+                context.session_key or "default",
+                prefix_ok,
+                len(appended),
+                len(content),
+                len(streamed),
+            )
             return
+        logger.info(
+            "stream suffix {} chars for {} (prefix_ok={}, appended={})",
+            len(suffix),
+            context.session_key or "default",
+            prefix_ok,
+            len(appended),
+        )
         context.streamed_content_parts.append(suffix)
         await hook.on_stream(context, suffix)
 
