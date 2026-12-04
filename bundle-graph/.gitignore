@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+tests/fixture/projects/*/measurement/bundle-wiki/
+bg/lib/profile.json
+examples/demo-lib/

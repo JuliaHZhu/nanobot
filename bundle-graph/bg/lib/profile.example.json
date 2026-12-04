@@ -1,0 +1,30 @@
+{
+ "_comment": "示例配置：构念、量表版本、系数全为虚构，仅用于跑通流程。真实使用请复制为 profile.json 后替换（.gitignore 已忽略）。",
+ "default_project": "demo",
+ "code_of": {
+  "alpha-scale-fake2020-v1": ["A", "Fake2020", "alpha-construct"],
+  "beta-scale-fake2021-v1": ["B", "Fake2021", "beta-construct"],
+  "gamma-scale-fake2022-v1": ["C", "Fake2022", "gamma-construct"]
+ },
+ "drops": {
+  "alpha-scale-fake2020-v1": [3]
+ },
+ "reverse": {},
+ "name": {
+  "A": "变量A / Alpha Construct",
+  "B": "变量B / Beta Construct",
+  "C": "变量C / Gamma Construct"
+ },
+ "enrich": {
+  "A-Fake2020-2::B-Fake2021-3": [
+   {"study": "example2020-fake", "r": 0.25, "N": null, "位置": "示例系数，非真实研究报告值"}
+  ]
+ },
+ "families": {
+  "A": ["alpha construct", "alpha capability"],
+  "B": ["beta construct", "beta behaviour"],
+  "C": ["gamma construct", "gamma outcome"]
+ },
+ "arrows": [["A", "B"], ["B", "C"]],
+ "bootstrap_extra_nodes": []
+}

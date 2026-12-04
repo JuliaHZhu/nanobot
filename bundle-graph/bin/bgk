@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""bundle-graph bgk — 见 ~/bundle-graph/references/cli.md"""
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _entry import run
+raise SystemExit(run("bgk"))
