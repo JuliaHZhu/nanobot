@@ -23,6 +23,7 @@ from nanobot.agent.autocompact import AutoCompact
 from nanobot.agent.automation_turns import AutomationTurnCoordinator, AutomationTurnError
 from nanobot.agent.context import ContextBuilder, PersistedPromptContextResolver, TranscriptInput
 from nanobot.agent.execution_policy import ExecutionControlError, ExecutionPolicy, ExecutionScope
+from nanobot.agent.focus_slot import focus_slot_context
 from nanobot.agent.hook import AgentHook, AgentTurnHookFactory
 from nanobot.agent.memory import Consolidator
 from nanobot.agent.model_runtime import ModelRuntimeResolver
@@ -562,6 +563,9 @@ class AgentLoop:
         from nanobot.agent.tools.session_messages import session_message_runtime_context
 
         self.register_runtime_context_provider(session_message_runtime_context)
+        # The focus slot is state the user maintains by hand; carrying it into
+        # every human turn is what makes "read it first" a fact instead of a wish.
+        self.register_runtime_context_provider(focus_slot_context(self.workspace))
         runtime_control = AgentRuntimeControl(self)
         self.register_runtime_context_provider(runtime_control.workspace_context)
         self.register_runtime_context_provider(
