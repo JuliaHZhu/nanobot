@@ -101,6 +101,16 @@ async def test_q_alias_enqueues_the_same_way() -> None:
     assert result.message.metadata[DEFER_INPUT_META] is True
 
 
+@pytest.mark.parametrize("text", ["/q\n再看一眼量表", "/queue\n再看一眼量表", "/q\t再看一眼量表"])
+async def test_queue_accepts_any_whitespace_before_the_payload(text: str) -> None:
+    """Chat clients send ``/q`` and the payload on the next line."""
+    result = await _router().dispatch(_context(text))
+
+    assert isinstance(result, CommandExpansion)
+    assert result.message.content == "再看一眼量表"
+    assert result.message.metadata[DEFER_INPUT_META] is True
+
+
 @pytest.mark.parametrize("text", ["/queue", "/queue list", "/q", "/q list"])
 async def test_queue_without_text_still_lists_instead_of_enqueuing(text: str) -> None:
     result = await _router().dispatch(_listing_context(text))

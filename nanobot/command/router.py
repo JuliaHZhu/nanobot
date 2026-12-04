@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 Handler = Callable[["CommandContext"], Awaitable["CommandExpansion | InboundMessage | OutboundMessage | None"]]
 InputHandler = Callable[["CommandInput"], Awaitable["CommandExpansion | OutboundMessage"]]
 _BOT_SUFFIX_RE = re.compile(r"^[A-Za-z0-9_]+$")
+_COMMAND_HEAD_RE = re.compile(r"^(?P<command>/\S*)(?P<rest>[\s\S]*)$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,17 +47,24 @@ def normalize_command_text(text: str) -> str:
     Telegram and Discord-style command dispatch can produce ``/cmd@bot args``.
     The bot suffix belongs to the transport, not the command name, so strip it
     once at the router boundary while preserving user arguments verbatim.
+
+    Any whitespace after the command name counts as its separator, not just a
+    space: chat clients send ``/q`` followed by a newline and the payload on the
+    next line, and prefix handlers are registered as ``"/q "``.
     """
     stripped = text.strip()
     if not stripped.startswith("/"):
         return stripped
-    first, sep, rest = stripped.partition(" ")
-    if "@" not in first:
+    match = _COMMAND_HEAD_RE.match(stripped)
+    if match is None:
         return stripped
-    command, suffix = first.rsplit("@", 1)
-    if command and suffix and _BOT_SUFFIX_RE.fullmatch(suffix):
-        return f"{command}{sep}{rest}" if sep else command
-    return stripped
+    command = match.group("command")
+    rest = match.group("rest").lstrip()
+    if "@" in command:
+        base, suffix = command.rsplit("@", 1)
+        if base and suffix and _BOT_SUFFIX_RE.fullmatch(suffix):
+            command = base
+    return f"{command} {rest}" if rest else command
 
 
 @dataclass
