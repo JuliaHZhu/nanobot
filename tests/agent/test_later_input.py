@@ -171,3 +171,37 @@ async def test_queue_covers_channels_that_cannot_journal_followups(loop) -> None
         assert inbox.empty()
     finally:
         loop._pending_queues.detach(key, inbox)
+
+
+async def test_queue_text_waits_for_the_running_turn_like_later(loop) -> None:
+    first_call = asyncio.Event()
+    release = asyncio.Event()
+    calls: list[str] = []
+    queued_text = "把这句话排进队列"
+
+    async def respond(**kwargs):
+        calls.append(str(kwargs["messages"]))
+        if len(calls) == 1:
+            first_call.set()
+            await release.wait()
+        return LLMResponse(content="Reviewed")
+
+    loop.provider.chat_stream_with_retry = AsyncMock(side_effect=respond)
+    run = asyncio.create_task(loop.run())
+    try:
+        await loop.bus.publish_inbound(_inbound("Review the project", "queue-e2e"))
+        await asyncio.wait_for(first_call.wait(), 3)
+        await loop.bus.publish_inbound(_inbound(f"/queue {queued_text}", "queue-e2e"))
+        await _wait_until_queued(loop, "weixin:queue-e2e")
+        assert len(calls) == 1
+
+        release.set()
+        await asyncio.wait_for(asyncio.gather(*loop._active_tasks["weixin:queue-e2e"]), 5)
+
+        assert len(calls) == 2
+        assert queued_text not in calls[0]
+        assert queued_text in calls[1]
+    finally:
+        release.set()
+        loop.stop()
+        await asyncio.wait_for(run, 5)
