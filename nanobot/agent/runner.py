@@ -753,6 +753,10 @@ class AgentRunner:
                 )
                 context.streamed_content = True
 
+            # Finalization may have appended text (e.g. the skill-usage footer)
+            # that no delta carries; streaming chats only see deltas.
+            await self._emit_stream_suffix(hook, context, clean)
+
             assistant_message: dict[str, Any] | None = None
             if response.finish_reason != "error" and not is_blank_text(clean):
                 assistant_message = build_assistant_message(
@@ -1392,6 +1396,33 @@ class AgentRunner:
         if is_blank_text(clean):
             return None, usage, _empty_final_kind(response)
         return clean, usage, None
+
+    async def _emit_stream_suffix(
+        self,
+        hook: AgentHook,
+        context: AgentHookContext,
+        content: str | None,
+    ) -> None:
+        """Push text that finalization appended after the streamed deltas.
+
+        Streaming channels render the accumulation of deltas, not the finalized
+        text, so anything a hook adds in ``finalize_content`` (for example the
+        skill-usage footer) would otherwise never reach a remote chat.
+
+        Only a pure suffix is emitted. When finalization rewrote earlier text the
+        stream is left alone: appending a delta would duplicate what the reader
+        already saw.
+        """
+        if not content or not hook.wants_streaming() or not context.streamed_content:
+            return
+        streamed = "".join(context.streamed_content_parts)
+        if not streamed or not content.startswith(streamed):
+            return
+        suffix = content[len(streamed):]
+        if not suffix:
+            return
+        context.streamed_content_parts.append(suffix)
+        await hook.on_stream(context, suffix)
 
     async def _request_no_tools(
         self,
