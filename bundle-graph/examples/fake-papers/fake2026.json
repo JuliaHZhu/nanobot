@@ -1,0 +1,22 @@
+{
+ "_comment": "完全虚构的示例论文。作者、期刊、DOI、题面、系数全是编的，不存在这篇论文。",
+ "cite_key": "fake2026",
+ "citation": {
+  "full": "Fake, A. (2026). A fake paper for testing. Journal of Nothing, 1(1), 1-2.",
+  "short": "Fake (2026)"
+ },
+ "doi": "10.0000/fake.2026",
+ "level": "organization",
+ "scale_versions": [
+  {
+   "version_id": "A-fake-3",
+   "construct_code": "A",
+   "label": "变量A 3 题版",
+   "items": [
+    {"item_id": "A-fake-3-i01", "text": "变量A 第 1 句假题面（作者自造，仅用于测试）", "anchor": {"page": 1, "para": 1}},
+    {"item_id": "A-fake-3-i02", "text": "变量A 第 2 句假题面（作者自造，仅用于测试）", "anchor": {"page": 1, "para": 2}},
+    {"item_id": "A-fake-3-i03", "text": "变量A 第 3 句假题面（作者自造，仅用于测试）", "anchor": {"page": 1, "para": 3}}
+   ]
+  }
+ ]
+}
