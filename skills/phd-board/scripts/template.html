@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__TITLE__</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --col:#ebecf0; --card:#fff; --ink:#172b4d; --muted:#6b778c;
+    --navy:#1f3864; --line:#dfe1e6; --ok:#36b37e; --warn:#ff8b00;
+    --p0:#de350b; --p1:#ff8b00; --p2:#0052cc; --p3:#6b778c; --pnone:#b3bac5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{padding:16px 22px 8px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+  h1{font-size:20px;margin:0;color:var(--navy)}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .toggle button{border:none;border-radius:0;padding:7px 12px;background:#fff;color:var(--muted)}
+  .toggle button.active{background:var(--navy);color:#fff}
+  .progress{min-width:200px}
+  .bar{height:8px;background:#dfe1e6;border-radius:6px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+  .ptext{font-size:12px;color:var(--muted);margin-top:4px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:6px 10px}
+  button:hover{background:#f7f8fa}
+  button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .banner{margin:0 22px 6px;padding:9px 12px;border-radius:8px;background:#fff4e5;border:1px solid #ffd9a8;font-size:13px;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  .banner.show{display:flex}
+  .banner b{color:#b35c00}
+  .board{display:flex;gap:14px;padding:10px 22px;overflow-x:auto;align-items:flex-start}
+  .col{background:var(--col);border-radius:10px;min-width:272px;max-width:300px;flex:0 0 272px;padding:8px;max-height:calc(100vh - 200px);display:flex;flex-direction:column}
+  .col-head{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px}
+  .col-title{font-weight:700;font-size:13px}
+  .col-sub{font-size:11px;color:var(--muted)}
+  .count{font-size:11px;color:var(--muted);background:#fff;border-radius:10px;padding:1px 7px}
+  .cards{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px;min-height:40px}
+  .card{background:var(--card);border-radius:8px;padding:9px 10px;box-shadow:0 1px 0 rgba(9,30,66,.15);cursor:grab;border-left:4px solid var(--pnone)}
+  .card.dragging{opacity:.45}
+  .card.blocked{background:#fff8f8}
+  .card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+  .top-right{display:flex;align-items:center;gap:6px}
+  .tag{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:1px 6px;letter-spacing:.3px}
+  .prio{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:1px 6px;cursor:pointer;user-select:none}
+  .del{border:none;background:transparent;color:#b3bac5;font-size:15px;line-height:1;padding:0 2px}
+  .del:hover{color:#de350b}
+  .title{font-size:13px;font-weight:600;margin:2px 0 4px;cursor:text}
+  .meta{font-size:11px;color:var(--muted)}
+  .badge{font-size:10px;color:var(--p0);font-weight:700}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:7px}
+  .foot label{font-size:11px;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer}
+  .foot input{accent-color:var(--ok)}
+  .add{margin-top:8px;width:100%;text-align:left;color:var(--muted);background:transparent;border:none;border-radius:6px;padding:7px 6px}
+  .add:hover{background:#dfe1e6}
+  .drop{outline:2px dashed #4b7bec;outline-offset:-4px}
+  .tip{font-size:11px;color:var(--muted);padding:2px 22px 26px}
+  @media (max-width:720px){ .col{min-width:86vw;flex-basis:86vw} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>__TITLE__</h1>
+    <div class="sub" id="subline"></div>
+  </div>
+  <div class="right">
+    <div class="toggle">
+      <button id="v-time" class="active">按时间</button>
+      <button id="v-prio">按重要性</button>
+      <button id="v-proj">按项目</button>
+    </div>
+    <div class="progress">
+      <div class="bar"><i id="bar"></i></div>
+      <div class="ptext" id="ptext"></div>
+    </div>
+    <button id="export" class="primary">导出 JSON</button>
+    <button id="reload" class="ghost">丢弃本地改动</button>
+  </div>
+</header>
+
+<div class="banner" id="banner">
+  <span><b>本地改动基于旧版数据。</b>文件版已被 CLI 改过。先导出，再让 agent 执行 <code>board import</code>。</span>
+  <button id="export2">导出我这个版本</button>
+  <button id="reset">用文件版覆盖</button>
+</div>
+
+<div class="board" id="board"></div>
+<div class="tip">数据权威在 <code>board/tasks.json</code>，这个 HTML 是它的视图。浏览器改动只存本机（localStorage），改完点「导出 JSON」发回给 agent 合并。勾选＝完成，拖卡＝换列，双击 P 标签循环优先级，双击标题改字。</div>
+
+<script>
+const DATA = __DATA__;
+const STORE_KEY = "phd-board-v2";
+let state = load();
+
+function base(){
+  return {view:"time", base:DATA.version, cards:DATA.cards.map(c=>({...c, prev:null})), deleted:[]};
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(!s.view) s.view="time";
+      if(!s.deleted) s.deleted=[];
+      if(s.base !== DATA.version) document.getElementById("banner").classList.add("show");
+      return s;
+    }
+  }catch(e){}
+  return base();
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+document.getElementById("export").addEventListener("click", exportJson);
+document.getElementById("export2").addEventListener("click", exportJson);
+document.getElementById("reset").addEventListener("click", ()=>{
+  if(confirm("丢弃本地改动，回到文件版？")){
+    state = base(); save(); document.getElementById("banner").classList.remove("show"); render();
+  }
+});
+document.getElementById("reload").addEventListener("click", ()=>{
+  if(confirm("丢弃本地改动，回到文件版？")){
+    state = base(); save(); document.getElementById("banner").classList.remove("show"); render();
+  }
+});
+function exportJson(){
+  const out = {
+    version: DATA.version,
+    exported_at: new Date().toISOString().slice(0,16),
+    plan: DATA.plan,
+    cards: state.cards.map(c=>({...c, week:c.col, col:c.col})),
+    deleted: state.deleted
+  };
+  const blob = new Blob([JSON.stringify(out, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tasks-export-" + new Date().toISOString().replace(/[:.]/g,"-").slice(0,16) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+const WCOL = DATA.weeks.map(w=>({id:w.id, title:w.title, sub:w.sub}));
+const PRIO_COLS = [
+  {id:"P0", title:"P0 · 最高", sub:"论文 / PD"},
+  {id:"P1", title:"P1 · 高", sub:"快速产出"},
+  {id:"P2", title:"P2 · 中", sub:"侧线"},
+  {id:"P3", title:"P3 · 低", sub:"以后"},
+  {id:"none", title:"未定", sub:"还没想好"},
+  {id:"done", title:"已完成", sub:"给自己看"}
+];
+const PARK = {id:"park", title:"停車場", sub:"不现在做"};
+const DONE = {id:"done", title:"已完成", sub:"给自己看"};
+const COLOR = DATA.tag_colors || {};
+const FALLBACK = ["#4b7bec","#26a69a","#9b59b6","#e67e22","#95a5a6","#16a085","#3498db","#e8b04b"];
+function tagColor(t){
+  if(COLOR[t]) return COLOR[t];
+  let h=0; for(const ch of String(t)) h=(h*31+ch.codePointAt(0))%997;
+  return FALLBACK[h % FALLBACK.length];
+}
+function prioColor(p){
+  const map={P0:"var(--p0)",P1:"var(--p1)",P2:"var(--p2)",P3:"var(--p3)"};
+  return map[p]||"var(--pnone)";
+}
+function weekLabel(c){
+  const w = WCOL.find(x=>x.id===c);
+  if(w) return w.title;
+  if(c==="park") return "停車";
+  if(c==="done") return "已完成";
+  return "—";
+}
+function depBlocked(c){
+  if(!c.dep || !c.dep.length) return null;
+  const open = c.dep.filter(d=>{
+    const t = state.cards.find(x=>x.id===d);
+    return !t || t.col!=="done";
+  });
+  return open.length ? open : null;
+}
+function cols(){
+  const tags = new Set(state.cards.filter(c=>c.col!=="done").map(c=>c.tag||"其他"));
+  if(state.view==="time") return [...WCOL, PARK, DONE];
+  if(state.view==="prio") return PRIO_COLS;
+  const list = [...tags].filter(t=>t).sort().map(t=>({id:t, title:t, sub:""}));
+  return [...list, DONE];
+}
+function inView(c, id){
+  if(id==="done") return c.col==="done";
+  if(state.view==="time") return (c.col===id);
+  if(state.view==="prio") return (c.prio||"none")===id;
+  return (c.tag||"其他")===id;
+}
+function render(){
+  const board = document.getElementById("board");
+  board.innerHTML="";
+  const total = state.cards.filter(c=>c.col!=="park" && c.col!=="done").length;
+  const done = state.cards.filter(c=>c.col==="done").length;
+  const pct = (done+total)? done/(done+total)*100 : 0;
+  document.getElementById("bar").style.width = pct+"%";
+  document.getElementById("ptext").textContent = `完成 ${done} / ${done+total}（不含停車場）`;
+  document.getElementById("v-time").classList.toggle("active", state.view==="time");
+  document.getElementById("v-prio").classList.toggle("active", state.view==="prio");
+  document.getElementById("v-proj").classList.toggle("active", state.view==="project");
+  document.getElementById("subline").textContent = DATA.plan.range + " ｜ 数据版本 " + DATA.version;
+
+  cols().forEach(col=>{
+    const el = document.createElement("section");
+    el.className="col";
+    const items = state.cards.filter(c=>inView(c, col.id))
+      .sort((a,b)=> (a.due||"9999").localeCompare(b.due||"9999"));
+    el.innerHTML = `
+      <div class="col-head">
+        <div><div class="col-title">${esc(col.title)}</div><div class="col-sub">${esc(col.sub||"")}</div></div>
+        <span class="count">${items.length}</span>
+      </div>
+      <div class="cards" data-drop="${col.id}"></div>
+      ${col.id==="done"?"":`<button class="add" data-add="${col.id}">＋ 添加卡片</button>`}`;
+    const wrap = el.querySelector(".cards");
+    items.forEach(c=> wrap.appendChild(cardEl(c)));
+    board.appendChild(el);
+  });
+}
+function cardEl(c){
+  const d = document.createElement("div");
+  d.className="card"; d.draggable=true; d.dataset.id=c.id;
+  d.style.borderLeftColor = tagColor(c.tag||"其他");
+  const p = c.prio||"none";
+  const open = depBlocked(c);
+  if(open) d.classList.add("blocked");
+  let prefix = "产出：";
+  if(state.view==="prio") prefix = weekLabel(c.col)+" · 产出：";
+  if(state.view==="project") prefix = weekLabel(c.col)+" · "+(p==="none"?"未定":p)+" · 产出：";
+  d.innerHTML = `
+    <div class="card-top">
+      <span class="tag" style="background:${tagColor(c.tag||"其他")}">${esc(c.tag||"其他")}</span>
+      <span class="top-right">
+        <span class="prio" style="background:${prioColor(p)}" title="双击循环优先级">${p==="none"?"未定":p}</span>
+        <button class="del" title="删除">×</button>
+      </span>
+    </div>
+    <div class="title" title="双击修改">${esc(c.title)}</div>
+    <div class="meta">${prefix}${esc(c.output||"—")} · ${c.min||0} 分钟${c.due? " · "+esc(c.due) : ""}</div>
+    ${open? `<div class="meta badge">等：${esc(open.join(", "))}</div>`:""}
+    <div class="foot">
+      <label><input type="checkbox" ${c.col==="done"?"checked":""}> 完成</label>
+      <span class="meta">${esc(c.id)}</span>
+    </div>`;
+  d.addEventListener("dragstart", e=>{
+    d.classList.add("dragging");
+    e.dataTransfer.setData("text/plain", c.id);
+  });
+  d.addEventListener("dragend", ()=> d.classList.remove("dragging"));
+  d.querySelector(".del").addEventListener("click", e=>{
+    e.stopPropagation();
+    if(confirm("删除这张卡片？（导出后 agent 会同步删除）")){
+      state.cards = state.cards.filter(x=>x.id!==c.id);
+      if(!state.deleted.includes(c.id)) state.deleted.push(c.id);
+      save(); render();
+    }
+  });
+  d.querySelector(".title").addEventListener("dblclick", ()=>{
+    const t = prompt("改标题：", c.title);
+    if(t!==null && t.trim()){ c.title=t.trim(); save(); render(); }
+  });
+  d.querySelector(".prio").addEventListener("dblclick", e=>{
+    e.stopPropagation();
+    const order=["P0","P1","P2","P3","none"];
+    c.prio = order[(order.indexOf(p)+1) % order.length];
+    save(); render();
+  });
+  d.querySelector("input[type=checkbox]").addEventListener("change", e=>{
+    if(e.target.checked){ c.prev = c.col; c.col="done"; }
+    else { c.col = (c.prev && c.prev!=="done") ? c.prev : "park"; }
+    save(); render();
+  });
+  return d;
+}
+function esc(s){ return String(s===undefined||s===null?"":s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+
+document.addEventListener("dragover", e=>{
+  const zone = e.target.closest("[data-drop]");
+  if(zone){ e.preventDefault(); zone.closest(".col").classList.add("drop"); }
+});
+document.addEventListener("dragleave", e=>{
+  const zone = e.target.closest("[data-drop]");
+  if(zone) zone.closest(".col").classList.remove("drop");
+});
+document.addEventListener("drop", e=>{
+  const zone = e.target.closest("[data-drop]");
+  if(!zone) return;
+  e.preventDefault();
+  const id = e.dataTransfer.getData("text/plain");
+  const card = state.cards.find(c=>c.id===id);
+  if(!card) return;
+  const dest = zone.dataset.drop;
+  if(dest==="done"){
+    if(card.col!=="done") card.prev = card.col;
+    card.col = "done";
+  } else if(state.view==="time"){
+    card.col = dest;
+  } else if(state.view==="prio"){
+    if(card.col==="done") card.col = (card.prev && card.prev!=="done") ? card.prev : "park";
+    card.prio = dest;
+  } else {
+    if(card.col==="done") card.col = (card.prev && card.prev!=="done") ? card.prev : "park";
+    card.tag = dest;
+  }
+  save(); render();
+});
+document.addEventListener("click", e=>{
+  const add = e.target.closest("[data-add]");
+  if(!add) return;
+  const dest = add.dataset.add;
+  const t = prompt("新卡片标题：");
+  if(!t || !t.trim()) return;
+  const base = {id:"N-"+Date.now(), title:t.trim(), output:"", min:30, tag:"其他", due:"", prev:null, dep:[]};
+  if(state.view==="time"){ base.col=dest; base.prio="none"; }
+  else if(state.view==="prio"){ base.col="park"; base.prio=dest; }
+  else { base.col="park"; base.prio="none"; base.tag = dest; }
+  state.cards.push(base); save(); render();
+});
+document.getElementById("v-time").addEventListener("click", ()=>{ state.view="time"; save(); render(); });
+document.getElementById("v-prio").addEventListener("click", ()=>{ state.view="prio"; save(); render(); });
+document.getElementById("v-proj").addEventListener("click", ()=>{ state.view="project"; save(); render(); });
+render();
+</script>
+</body>
+</html>

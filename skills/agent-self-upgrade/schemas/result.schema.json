@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.agent-self-upgrade/schemas/result.schema.json",
+  "title": "Agent Self Upgrade Result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "run_date",
+    "timezone",
+    "review_window",
+    "status",
+    "signals",
+    "patches"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "run_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "timezone": {
+      "type": "string"
+    },
+    "review_window": {
+      "type": "object",
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "no_signal",
+        "signals_found",
+        "proposals_generated",
+        "patches_applied",
+        "review_required",
+        "conflict",
+        "failed"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "conversation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signal_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "applied_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/signal"
+      }
+    },
+    "patches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/patch"
+      }
+    },
+    "files": {
+      "type": "object",
+      "properties": {
+        "daily_report": {
+          "type": "string"
+        },
+        "agent_patch": {
+          "type": "string"
+        },
+        "soul_patch": {
+          "type": "string"
+        },
+        "conflict_report": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "signal": {
+      "type": "object",
+      "required": [
+        "signal_id",
+        "source",
+        "type",
+        "task_type",
+        "evidence",
+        "strength"
+      ],
+      "properties": {
+        "signal_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "gateway_log",
+            "user_inputs_log",
+            "history_jsonl"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "dissatisfaction",
+            "retry",
+            "correction",
+            "session_restart"
+          ]
+        },
+        "task_type": {
+          "type": "string"
+        },
+        "diagnosis": {
+          "type": "string",
+          "enum": [
+            "failure",
+            "gap",
+            "prohibition_only",
+            "over_execution",
+            "conflict",
+            "preference_only",
+            "insufficient_evidence"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "description"
+            ],
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "strength": {
+          "type": "string",
+          "enum": [
+            "weak",
+            "medium",
+            "strong"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "patch": {
+      "type": "object",
+      "required": [
+        "patch_id",
+        "target",
+        "operation",
+        "status",
+        "title",
+        "trigger",
+        "action",
+        "self_check",
+        "evidence"
+      ],
+      "properties": {
+        "patch_id": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "AGENTS.md",
+            "SOUL.md",
+            "USER.md",
+            "MEMORY.md"
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "add",
+            "update",
+            "remove",
+            "review_only"
+          ]
+        },
+        "section": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "repeated",
+            "confirmed",
+            "applied",
+            "rejected",
+            "conflict",
+            "review_required"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "self_check": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "prediction": {
+          "type": "object",
+          "required": [
+            "claim",
+            "metric",
+            "threshold",
+            "window",
+            "check_by"
+          ],
+          "properties": {
+            "claim": {
+              "type": "string"
+            },
+            "metric": {
+              "type": "object"
+            },
+            "threshold": {
+              "type": "object",
+              "required": [
+                "op",
+                "value"
+              ],
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "max",
+                    "min"
+                  ]
+                },
+                "value": {
+                  "type": "integer"
+                }
+              }
+            },
+            "window": {
+              "type": "object",
+              "required": [
+                "start",
+                "end"
+              ],
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            },
+            "check_by": {
+              "type": "string",
+              "format": "date"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "hit",
+                "miss",
+                "inconclusive"
+              ]
+            },
+            "verdict": {
+              "type": "object"
+            }
+          }
+        },
+        "prediction_missing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
